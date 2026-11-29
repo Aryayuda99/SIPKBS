@@ -102,6 +102,17 @@ body.login-page {
 .access-note span { color: #15956a; font-size: 14px; }
 .login-alert { margin: -12px 0 22px; border-radius: 9px; font-size: 12px; }
 .invalid-feedback { font-size: 11px; }
+.login-field + .login-field { margin-top: 21px; }
+.invalid-feedback { display: none; margin-top: 7px; color: #c33e4e; }
+.invalid-feedback.d-block { display: block; }
+.input-wrap .form-control.is-invalid { border-color: #d96a76; }
+.login-alert { padding: 12px 14px; border: 1px solid #f0c9ce; background: #fff4f5; color: #a83443; line-height: 1.5; }
+.d-none { display: none !important; }
+.remember-check { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+.remember-check .form-check-input { width: 15px; height: 15px; margin: 0; accent-color: var(--blue); }
+.remember-check .form-check-label { cursor: pointer; }
+.password-toggle:focus-visible, .login-button:focus-visible, .remember-check .form-check-input:focus-visible { outline: 3px solid rgba(36,96,213,.32); outline-offset: 2px; }
+.login-button { width: 100%; margin-top: 20px; color: #fff; cursor: pointer; }
 .mobile-brand, .mobile-footer { display: none; }
 
 @media (max-width: 900px) {

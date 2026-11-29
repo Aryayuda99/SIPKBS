@@ -15,7 +15,7 @@ class AuthController extends Controller
             return redirect()->route('admin.index');
         }
 
-        return response()->noContent();
+        return response()->view('auth.login');
     }
 
     public function login(Request $request): RedirectResponse
@@ -50,6 +50,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('home');
     }
 }

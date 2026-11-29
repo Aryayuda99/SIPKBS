@@ -13,8 +13,8 @@ class AdminSeeder extends Seeder
         User::create([
             'name' => 'Administrator',
             'username' => 'admin',
-            'email' => 'admin@sipkbs.local',
-            'password' => Hash::make('Admin12345'),
+            'email' => 'admin@sipkbs',
+            'password' => Hash::make('admin123'),
         ]);
     }
 }
