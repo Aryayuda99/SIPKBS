@@ -12,5 +12,5 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', fn () => response()->noContent())->name('index');
+    Route::view('/', 'admin.dashboard')->name('index');
 });
