@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pembayaran extends Model
 {
@@ -16,5 +17,10 @@ class Pembayaran extends Model
             'tanggal_pembayaran' => 'datetime',
             'nominal_pembayaran' => 'decimal:2',
         ];
+    }
+
+    public function biayaOtomatis(): HasMany
+    {
+        return $this->hasMany(BiayaOtomatisPembayaran::class, 'id_pembayaran', 'id_pembayaran');
     }
 }
