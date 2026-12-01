@@ -11,8 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
             'aria-label',
             isPasswordVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi',
         );
-        passwordToggle.querySelector('.eye-open')?.classList.toggle('d-none', isPasswordVisible);
-        passwordToggle.querySelector('.eye-closed')?.classList.toggle('d-none', !isPasswordVisible);
+        passwordToggle.querySelector('.eye-open')?.classList.toggle('d-none', !isPasswordVisible);
+        passwordToggle.querySelector('.eye-closed')?.classList.toggle('d-none', isPasswordVisible);
     });
 
     document.querySelectorAll('.login-form').forEach((form) => {
@@ -34,5 +34,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             form.classList.add('was-validated');
         });
+    });
+
+    document.querySelectorAll('[data-auto-submit]').forEach((input) => {
+        input.addEventListener('change', () => input.form?.requestSubmit());
     });
 });

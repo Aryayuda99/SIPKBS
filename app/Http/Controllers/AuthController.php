@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
@@ -26,18 +28,30 @@ class AuthController extends Controller
             'remember' => ['sometimes', 'boolean'],
         ]);
 
-        $identifier = $validated['login'];
-        $credentials = ['password' => $validated['password']];
-        $remember = $request->boolean('remember');
-        $authenticated = Auth::attempt(['email' => $identifier] + $credentials, $remember)
-            || Auth::attempt(['username' => $identifier] + $credentials, $remember);
+        $throttleKey = Str::transliterate(Str::lower($validated['login'])).'|'.$request->ip();
 
-        if (! $authenticated) {
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
             return back()->withErrors([
-                'login' => 'Username/email atau password tidak valid.',
+                'login' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
             ])->onlyInput('login');
         }
 
+        $credentials = ['password' => $validated['password']];
+        $remember = $request->boolean('remember');
+        $authenticated = Auth::attempt(['email' => $validated['login']] + $credentials, $remember)
+            || Auth::attempt(['username' => $validated['login']] + $credentials, $remember);
+
+        if (! $authenticated) {
+            RateLimiter::hit($throttleKey, 60);
+
+            return back()->withErrors([
+                'login' => 'Email/username atau kata sandi tidak valid.',
+            ])->onlyInput('login');
+        }
+
+        RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
         return redirect()->intended(route('admin.index'));
