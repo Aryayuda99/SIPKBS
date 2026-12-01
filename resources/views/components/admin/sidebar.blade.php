@@ -6,8 +6,8 @@
 
     <p class="sidebar-label">Menu Utama</p>
     <nav class="sidebar-nav">
-        <a class="is-active" href="{{ route('admin.index') }}"><span class="nav-icon">▦</span>Dashboard</a>
-        <a href="#"><span class="nav-icon">⌁</span>Pencatatan Transaksi</a>
+        <a class="{{ request()->routeIs('admin.index') ? 'is-active' : '' }}" href="{{ route('admin.index') }}"><span class="nav-icon">▦</span>Dashboard</a>
+        <a class="{{ request()->routeIs('admin.pekerjaan.*') ? 'is-active' : '' }}" href="{{ route('admin.pekerjaan.index') }}"><span class="nav-icon">⌁</span>Pencatatan Transaksi</a>
         <a href="#"><span class="nav-icon">◷</span>Riwayat Transaksi</a>
         <a href="#"><span class="nav-icon">▤</span>Jurnal Umum</a>
         <a href="#"><span class="nav-icon">⌁</span>Laporan Keuangan</a>

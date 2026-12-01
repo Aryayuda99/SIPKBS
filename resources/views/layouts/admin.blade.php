@@ -9,7 +9,11 @@
 <body class="admin-page">
     <x-admin.sidebar />
     <main class="admin-main">
-        <x-admin.navbar />
+        <x-admin.navbar
+            :heading="trim($__env->yieldContent('heading', 'Dashboard'))"
+            :description="trim($__env->yieldContent('description', 'Ringkasan kondisi keuangan Bali Sunaran'))"
+            :current="trim($__env->yieldContent('current', 'Dashboard'))"
+        />
         <div class="admin-content">@yield('content')</div>
     </main>
 </body>
