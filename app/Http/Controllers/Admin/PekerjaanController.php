@@ -26,7 +26,7 @@ class PekerjaanController extends Controller
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
         ]);
 
-        $query = Pekerjaan::query()->with(['pelanggan', 'pembayaran']);
+        $query = Pekerjaan::query()->with(['pelanggan', 'pembayaran.biayaOtomatis']);
 
         if (! empty($filters['search'])) {
             $search = trim($filters['search']);
@@ -50,9 +50,12 @@ class PekerjaanController extends Controller
         }
 
         $pekerjaan = $query->orderByDesc('tanggal_pekerjaan')->orderByDesc('id_pekerjaan')
-            ->paginate(10)->withQueryString();
+            ->paginate(5)->withQueryString();
+        $pelanggan = Pelanggan::query()
+            ->orderBy('nama_pelanggan')
+            ->get(['id_pelanggan', 'nama_pelanggan', 'no_telp', 'alamat']);
 
-        return view('admin.transaksi.pekerjaan.index', compact('pekerjaan', 'filters'));
+        return view('admin.transaksi.pekerjaan.index', compact('pekerjaan', 'filters', 'pelanggan'));
     }
 
     public function create(): View
@@ -96,7 +99,7 @@ class PekerjaanController extends Controller
             return $pekerjaan;
         });
 
-        return redirect()->route('admin.pekerjaan.show', $pekerjaan)
+        return redirect()->route('admin.pekerjaan.index')
             ->with('success', 'Pekerjaan berhasil disimpan.');
     }
 
@@ -124,7 +127,7 @@ class PekerjaanController extends Controller
 
         $pekerjaan->update($data);
 
-        return redirect()->route('admin.pekerjaan.show', $pekerjaan)
+        return redirect()->route('admin.pekerjaan.index')
             ->with('success', 'Pekerjaan berhasil diperbarui.');
     }
 
