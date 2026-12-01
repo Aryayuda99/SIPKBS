@@ -1,12 +1,17 @@
+@props([
+    'heading' => 'Dashboard',
+    'description' => 'Ringkasan kondisi keuangan Bali Sunaran',
+    'current' => 'Dashboard',
+])
+
 <header class="admin-topbar">
-    <button class="mobile-menu-button" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebar" aria-controls="adminSidebar" aria-label="Buka menu"><x-admin.icon name="menu"/></button>
-    <div class="topbar-heading">
-        <nav class="breadcrumb-nav" aria-label="Breadcrumb"><span>Beranda</span><x-admin.icon name="chevron"/><strong>Dashboard</strong></nav>
-        <h1>Dashboard</h1>
-        <p>Ringkasan kondisi keuangan Bali Sunaran</p>
+    <div class="page-heading">
+        <x-admin.breadcrumb :current="$current" />
+        <h1>{{ $heading }}</h1>
+        <p>{{ $description }}</p>
     </div>
-    <div class="topbar-profile">
-        <span class="avatar">AS</span>
-        <span class="profile-copy"><strong>Admin Bali Sunaran</strong><small>Administrator</small></span>
+    <div class="topbar-user">
+        <span class="avatar">{{ strtoupper(substr(auth()->user()->name ?? 'AD', 0, 2)) }}</span>
+        <span><strong>{{ auth()->user()->name ?? 'Admin Bali Sunaran' }}</strong><small>Administrator</small></span>
     </div>
 </header>

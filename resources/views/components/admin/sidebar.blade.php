@@ -1,36 +1,32 @@
-<aside class="admin-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="adminSidebar" aria-labelledby="adminSidebarLabel">
-    <div class="sidebar-brand">
-        <a class="brand-lockup" href="{{ route('admin.index') }}" aria-label="Bali Sunaran — Dashboard">
-            <span class="brand-mark">BS</span>
-            <span><strong>Bali Sunaran</strong><small>Pengelolaan Keuangan</small></span>
-        </a>
-        <button class="btn-close btn-close-white d-lg-none" type="button" data-bs-dismiss="offcanvas" data-bs-target="#adminSidebar" aria-label="Tutup menu"></button>
-    </div>
+<aside class="admin-sidebar" aria-label="Navigasi utama">
+    <a class="admin-brand" href="{{ route('admin.index') }}">
+        <img class="admin-brand__mark" src="{{ asset('images/logo.png') }}" alt="" aria-hidden="true">
+        <span><strong>Bali Sunaran</strong><small>Pengelolaan Keuangan</small></span>
+    </a>
 
-    <nav class="sidebar-nav" aria-label="Menu utama">
-        <p class="sidebar-label" id="adminSidebarLabel">Menu Utama</p>
-        <a class="sidebar-link is-active" href="{{ route('admin.index') }}" aria-current="page"><x-admin.icon name="grid"/><span>Dashboard</span></a>
-        <a class="sidebar-link" href="#"><x-admin.icon name="edit"/><span>Pencatatan Transaksi</span></a>
-        <a class="sidebar-link" href="#"><x-admin.icon name="history"/><span>Riwayat Transaksi</span></a>
-        <a class="sidebar-link" href="#"><x-admin.icon name="journal"/><span>Jurnal Umum</span></a>
-        <a class="sidebar-link" href="#"><x-admin.icon name="chart"/><span>Laporan Keuangan</span></a>
-        <a class="sidebar-link" href="#"><x-admin.icon name="settings"/><span>Pengaturan</span></a>
+    <p class="sidebar-label">Menu Utama</p>
+    <nav class="sidebar-nav">
+        <a class="is-active" href="{{ route('admin.index') }}"><span class="nav-icon">▦</span>Dashboard</a>
+        <a href="#"><span class="nav-icon">⌁</span>Pencatatan Transaksi</a>
+        <a href="#"><span class="nav-icon">◷</span>Riwayat Transaksi</a>
+        <a href="#"><span class="nav-icon">▤</span>Jurnal Umum</a>
+        <a href="#"><span class="nav-icon">⌁</span>Laporan Keuangan</a>
+        <a href="#"><span class="nav-icon">⚙</span>Pengaturan</a>
     </nav>
 
-    <div class="sidebar-bottom">
-        <section class="help-card" aria-label="Bantuan">
-            <span class="help-card__icon"><x-admin.icon name="help"/></span>
-            <strong>Butuh bantuan?</strong>
-            <p>Panduan penggunaan sistem tersedia untuk Anda.</p>
-            <a href="#">Lihat Panduan <x-admin.icon name="chevron"/></a>
-        </section>
-        <div class="sidebar-profile">
-            <span class="avatar avatar--sidebar">AS</span>
-            <span class="profile-copy"><strong>Admin</strong><small>Administrator</small></span>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button class="logout-button" type="submit" aria-label="Logout"><x-admin.icon name="logout"/></button>
-            </form>
-        </div>
+    <section class="sidebar-help">
+        <span class="help-icon">▤</span>
+        <strong>Butuh bantuan?</strong>
+        <p>Panduan penggunaan sistem tersedia untuk Anda.</p>
+        <a href="#">Lihat Panduan</a>
+    </section>
+
+    <div class="sidebar-user">
+        <span class="avatar">{{ strtoupper(substr(auth()->user()->name ?? 'AD', 0, 2)) }}</span>
+        <span><strong>{{ auth()->user()->name ?? 'Admin' }}</strong><small>Administrator</small></span>
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button aria-label="Keluar" title="Keluar">⇥</button>
+        </form>
     </div>
 </aside>
