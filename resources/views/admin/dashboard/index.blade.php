@@ -58,12 +58,11 @@
                 <div><h3>Arus Pemasukan &amp; Pengeluaran</h3><p>Perbandingan keuangan {{ $months }} bulan terakhir</p></div>
                 <form class="chart-period-form" method="GET" action="{{ route('admin.index') }}">
                     <input type="hidden" name="range" value="{{ $range }}">
-                    <label class="visually-hidden" for="chart-months">Rentang grafik</label>
-                    <select id="chart-months" name="months" data-auto-submit>
+                    <select id="chart-months" name="months" aria-label="Rentang grafik" data-auto-submit>
                         <option value="6" @selected($months === 6)>6 Bulan</option>
                         <option value="12" @selected($months === 12)>12 Bulan</option>
                     </select>
-                    <span aria-hidden="true">⌄</span>
+                    <svg class="chart-period-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
                 </form>
             </header>
             <div class="chart-legend"><span><i class="legend-dot legend-dot--income"></i>Pemasukan</span><span><i class="legend-dot legend-dot--expense"></i>Pengeluaran</span></div>
