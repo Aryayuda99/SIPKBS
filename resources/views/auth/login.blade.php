@@ -10,6 +10,7 @@
 <body class="login-page">
     <main class="login-shell">
         <section class="brand-panel" aria-label="Tentang Bali Sunaran">
+            <img class="brand-panel__image" src="{{ asset('images/barong.png') }}" alt="Barong Bali" fetchpriority="high">
             <div class="brand-panel__glow"></div>
             <div class="brand-topline">
                 <a class="brand-lockup" href="{{ route('home') }}" aria-label="Bali Sunaran">
