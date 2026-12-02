@@ -8,7 +8,11 @@
 @section('content')
     <nav class="transaction-tabs" aria-label="Jenis transaksi">
         <span class="transaction-tab is-active" aria-current="page">Pekerjaan</span>
-        <span class="transaction-tab is-disabled" aria-disabled="true">Pembayaran</span>
+        @if (Route::has('admin.pembayaran.index'))
+            <a class="transaction-tab" href="{{ route('admin.pembayaran.index') }}">Pembayaran</a>
+        @else
+            <span class="transaction-tab is-disabled" aria-disabled="true">Pembayaran</span>
+        @endif
         <span class="transaction-tab is-disabled" aria-disabled="true">Pengeluaran</span>
         <span class="transaction-tab is-disabled" aria-disabled="true">Modal &amp; Pinjaman</span>
     </nav>

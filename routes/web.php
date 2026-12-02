@@ -28,4 +28,9 @@ Route::middleware('auth')
         // Pencatatan Transaksi - Pekerjaan
         Route::resource('pekerjaan', PekerjaanController::class);
 
+        // Tampilan Pembayaran sementara menunggu integrasi backend.
+        Route::view('pembayaran', 'admin.transaksi.pembayaran.index', [
+            'pekerjaanBelumDibayar' => [],
+        ])->name('pembayaran.index');
+
     });

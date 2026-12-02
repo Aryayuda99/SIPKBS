@@ -219,4 +219,145 @@ document.addEventListener('DOMContentLoaded', () => {
     syncAmountValue();
 
     modals.filter((modal) => modal.dataset.openOnLoad === 'true').forEach((modal) => openModal(modal));
+
+    const paymentForm = document.querySelector('[data-payment-form]');
+    if (paymentForm) {
+        const workSelect = paymentForm.querySelector('#payment-work');
+        const customerField = paymentForm.querySelector('#payment-customer');
+        const serviceValueField = paymentForm.querySelector('#payment-service-value');
+        const amountField = paymentForm.querySelector('#payment-amount');
+        const amountError = paymentForm.querySelector('[data-amount-error]');
+        const proofInput = paymentForm.querySelector('[data-proof-input]');
+        const filePreview = paymentForm.querySelector('[data-file-preview]');
+        const fileName = paymentForm.querySelector('[data-file-name]');
+        const fileError = paymentForm.querySelector('[data-file-error]');
+        const submitButton = paymentForm.querySelector('[data-submit-payment]');
+        const accountNames = { '101': 'Kas Tunai', '102': 'Bank Operasional' };
+        const currency = (value) => `Rp${new Intl.NumberFormat('id-ID').format(Number(value) || 0)}`;
+        const editableFields = [...paymentForm.querySelectorAll('input:not([type="file"]), select, textarea')];
+        const initialFieldValues = editableFields.map((field) => field.value);
+
+        const getCostInputs = () => [...paymentForm.querySelectorAll('[data-cost-amount]')];
+        const updatePaymentSummary = () => {
+            const serviceValue = Number(workSelect?.selectedOptions[0]?.dataset.value) || 0;
+            const costs = getCostInputs().map((input) => Math.max(0, Number(input.value) || 0));
+            const total = serviceValue ? costs.reduce((sum, value) => sum + value, 0) : 0;
+            const totalElement = paymentForm.querySelector('[data-total-cost]');
+            const netElement = paymentForm.querySelector('[data-net-value]');
+
+            if (totalElement) totalElement.textContent = currency(total);
+            if (netElement) netElement.textContent = currency(serviceValue - total);
+
+            const receiptAccount = accountNames[paymentForm.querySelector('#payment-source')?.value] ?? 'Pilih sumber penerimaan';
+            const receiptDebit = paymentForm.querySelector('[data-receipt-debit]');
+            const receiptCredit = paymentForm.querySelector('[data-receipt-credit]');
+            if (receiptDebit) receiptDebit.textContent = `Debit ${paymentForm.querySelector('#payment-source')?.value || '—'} · ${receiptAccount}`;
+            if (receiptCredit) receiptCredit.textContent = `Kredit 401 · Pendapatan Jasa — ${currency(serviceValue)}`;
+
+            const sources = [...paymentForm.querySelectorAll('[data-cost-source]')]
+                .map((select) => accountNames[select.value] ?? 'Pilih sumber dana');
+            const credits = paymentForm.querySelector('[data-cost-credits]');
+            if (credits) credits.textContent = `Kredit ${sources.join(', ')}`;
+        };
+
+        const validatePayment = () => {
+            const serviceValue = Number(workSelect?.selectedOptions[0]?.dataset.value) || 0;
+            const amountMatches = serviceValue > 0 && Number(amountField?.value) === serviceValue;
+            const fileIsValid = Boolean(proofInput?.files?.[0]) && fileError?.hidden;
+            const allFieldsAreValid = paymentForm.checkValidity() && amountMatches && fileIsValid;
+
+            amountError?.toggleAttribute('hidden', !amountField?.value || amountMatches);
+            if (submitButton) {
+                submitButton.disabled = paymentForm.dataset.storeAvailable !== 'true' || !allFieldsAreValid;
+            }
+        };
+
+        const setSelectedFile = (file) => {
+            if (!proofInput || !filePreview || !fileName || !fileError) return;
+
+            const allowedTypes = ['image/png', 'image/jpeg', 'application/pdf'];
+            const maxSize = 5 * 1024 * 1024;
+            if (file && (!allowedTypes.includes(file.type) || file.size > maxSize)) {
+                proofInput.value = '';
+                filePreview.hidden = true;
+                fileError.hidden = false;
+                validatePayment();
+                return;
+            }
+
+            fileError.hidden = true;
+            filePreview.hidden = !file;
+            fileName.textContent = file?.name ?? '';
+            validatePayment();
+        };
+
+        workSelect?.addEventListener('change', () => {
+            const option = workSelect.selectedOptions[0];
+            const serviceValue = Number(option?.dataset.value) || 0;
+            if (customerField) customerField.value = option?.dataset.customer ?? '';
+            if (serviceValueField) serviceValueField.value = serviceValue ? currency(serviceValue) : '';
+            if (amountField) amountField.value = serviceValue || '';
+
+            const wageField = paymentForm.querySelector('[data-cost-amount="wage"]');
+            const disposalField = paymentForm.querySelector('[data-cost-amount="disposal"]');
+            const mealField = paymentForm.querySelector('[data-cost-amount="meal"]');
+            if (wageField) wageField.value = Math.round(serviceValue * 0.3);
+            if (disposalField) disposalField.value = serviceValue ? 150000 : 0;
+            if (mealField) mealField.value = serviceValue ? 50000 : 0;
+            updatePaymentSummary();
+            validatePayment();
+        });
+
+        paymentForm.addEventListener('input', () => {
+            updatePaymentSummary();
+            validatePayment();
+        });
+        paymentForm.addEventListener('change', () => {
+            updatePaymentSummary();
+            validatePayment();
+        });
+
+        proofInput?.addEventListener('change', () => setSelectedFile(proofInput.files?.[0]));
+        paymentForm.querySelector('[data-replace-file]')?.addEventListener('click', () => proofInput?.click());
+        paymentForm.querySelector('[data-remove-file]')?.addEventListener('click', () => {
+            if (proofInput) proofInput.value = '';
+            setSelectedFile(null);
+        });
+
+        const uploadZone = paymentForm.querySelector('[data-upload-zone]');
+        uploadZone?.addEventListener('dragover', (event) => event.preventDefault());
+        uploadZone?.addEventListener('drop', (event) => {
+            event.preventDefault();
+            const [file] = event.dataTransfer?.files ?? [];
+            if (!file || !proofInput) return;
+
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            proofInput.files = transfer.files;
+            setSelectedFile(file);
+        });
+
+        paymentForm.addEventListener('submit', (event) => {
+            validatePayment();
+            if (!paymentForm.checkValidity() || paymentForm.dataset.storeAvailable !== 'true') {
+                event.preventDefault();
+                paymentForm.reportValidity();
+            }
+        });
+
+        paymentForm.querySelector('[data-cancel-payment]')?.addEventListener('click', (event) => {
+            const hasEnteredData = editableFields.some((field, index) => field.value !== initialFieldValues[index])
+                || Boolean(proofInput?.files?.length);
+            if (hasEnteredData && !window.confirm('Batalkan pengisian pembayaran? Data yang sudah dimasukkan akan hilang.')) {
+                event.preventDefault();
+            }
+        });
+
+        if (workSelect?.selectedOptions[0]?.dataset.value) {
+            workSelect.dispatchEvent(new Event('change'));
+        } else {
+            updatePaymentSummary();
+        }
+        validatePayment();
+    }
 });
