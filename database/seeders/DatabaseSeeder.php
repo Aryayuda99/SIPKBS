@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
@@ -11,5 +12,16 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CoaSeeder::class,
         ]);
+
+        foreach ([
+            ['jenis_biaya' => 'Upah Pekerja', 'jenis_perhitungan' => 'Persentase', 'nilai' => 30],
+            ['jenis_biaya' => 'Pembuangan Limbah', 'jenis_perhitungan' => 'Tetap', 'nilai' => 150000],
+            ['jenis_biaya' => 'Uang Makan', 'jenis_perhitungan' => 'Tetap', 'nilai' => 50000],
+        ] as $setting) {
+            DB::table('pengaturan_biaya_otomatis')->updateOrInsert(
+                ['jenis_biaya' => $setting['jenis_biaya']],
+                [...$setting, 'updated_at' => now(), 'created_at' => now()],
+            );
+        }
     }
 }

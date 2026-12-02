@@ -20,11 +20,7 @@
         </div>
     @endif
 
-    @unless (Route::has('admin.pembayaran.store'))
-        <div class="transaction-alert transaction-alert--info" role="status">
-            Halaman ini masih berupa tampilan. Data pekerjaan dan proses penyimpanan pembayaran menunggu integrasi backend.
-        </div>
-    @endunless
+    @if (session('success'))<div class="transaction-alert transaction-alert--success" role="status">{{ session('success') }}</div>@endif
 
     <form class="payment-page" id="payment-form" action="{{ Route::has('admin.pembayaran.store') ? route('admin.pembayaran.store') : '#' }}" method="POST" enctype="multipart/form-data" data-payment-form data-store-available="{{ Route::has('admin.pembayaran.store') ? 'true' : 'false' }}">
         @if (Route::has('admin.pembayaran.store')) @csrf @endif
@@ -38,7 +34,7 @@
                     <select name="pekerjaan_id" id="payment-work" required @disabled(count($pekerjaanBelumDibayar ?? []) === 0)>
                         <option value="">{{ count($pekerjaanBelumDibayar ?? []) === 0 ? 'Data pekerjaan belum tersedia' : 'Pilih ID pekerjaan' }}</option>
                         @foreach (($pekerjaanBelumDibayar ?? []) as $pekerjaan)
-                            <option value="{{ $pekerjaan->id_pekerjaan }}" data-code="{{ $pekerjaan->kode_pekerjaan }}" data-customer="{{ $pekerjaan->pelanggan?->nama_pelanggan ?? 'Pelanggan tidak tersedia' }}" data-value="{{ (int) $pekerjaan->nilai_jasa }}" @selected(old('pekerjaan_id') == $pekerjaan->id_pekerjaan)>{{ $pekerjaan->kode_pekerjaan }}</option>
+                            <option value="{{ $pekerjaan->id_pekerjaan }}" data-code="{{ $pekerjaan->kode_pekerjaan }}" data-customer="{{ $pekerjaan->pelanggan?->nama_pelanggan ?? 'Pelanggan tidak tersedia' }}" data-value="{{ (float) $pekerjaan->nilai_jasa }}" @selected(old('pekerjaan_id') == $pekerjaan->id_pekerjaan)>{{ $pekerjaan->kode_pekerjaan }}</option>
                         @endforeach
                     </select>
                     @error('pekerjaan_id')<small class="transaction-field-error">{{ $message }}</small>@enderror
@@ -57,7 +53,7 @@
             <div class="payment-fields payment-fields--three">
                 <label class="transaction-field">Tanggal Pembayaran<input type="date" name="tanggal_pembayaran" value="{{ old('tanggal_pembayaran') }}" required>@error('tanggal_pembayaran')<small class="transaction-field-error">{{ $message }}</small>@enderror</label>
                 <label class="transaction-field">Nominal Pembayaran
-                    <input id="payment-amount" type="number" name="nominal_pembayaran" min="1" step="1" value="{{ old('nominal_pembayaran') }}" placeholder="Masukkan nominal rupiah" required aria-describedby="payment-amount-help payment-amount-error">
+                    <span class="payment-currency-input"><span aria-hidden="true">Rp</span><input id="payment-amount" type="text" inputmode="numeric" name="nominal_pembayaran" value="{{ old('nominal_pembayaran') }}" placeholder="Masukkan nominal" required aria-describedby="payment-amount-help payment-amount-error" autocomplete="off"></span>
                     <small id="payment-amount-error" class="transaction-field-error" data-amount-error hidden>Nominal pembayaran harus sama dengan nilai jasa.</small>
                     @error('nominal_pembayaran')<small class="transaction-field-error">{{ $message }}</small>@enderror
                 </label>
@@ -83,14 +79,14 @@
         <section class="transaction-card payment-card" aria-labelledby="payment-cost-heading">
             <header class="payment-section-heading">
                 <span class="payment-step">3</span>
-                <div><h2 id="payment-cost-heading">Rincian Biaya Otomatis</h2><p>Biaya disesuaikan untuk pekerjaan yang dipilih</p></div>
+                <div><h2 id="payment-cost-heading">Rincian Biaya Otomatis</h2><p>Nilai dihitung otomatis setelah pekerjaan dipilih</p></div>
             </header>
             <div class="payment-cost-list">
-                @foreach ([['501', 'Beban Upah Pekerja', 'Default 30% dari nilai jasa', 'wage'], ['503', 'Beban Pembuangan Limbah', 'Default Rp150.000 per pekerjaan', 'disposal'], ['502', 'Beban Uang Makan', 'Default Rp50.000 per pekerjaan', 'meal']] as [$code, $name, $description, $key])
+                @foreach ([['501', 'Beban Upah Pekerja', 'wage'], ['503', 'Beban Pembuangan Limbah', 'disposal'], ['502', 'Beban Uang Makan', 'meal']] as [$code, $name, $key])
                     <div class="payment-cost-row" data-cost-row="{{ $key }}">
-                        <div class="payment-cost-name"><span class="payment-coa">{{ $code }}</span><span><strong>{{ $name }}</strong><small>{{ $description }}</small></span></div>
-                        <label class="transaction-field">Nominal Biaya<input type="number" name="biaya[{{ $code }}][nominal]" min="0" step="1" value="{{ $key === 'disposal' ? 150000 : ($key === 'meal' ? 50000 : 0) }}" data-cost-amount="{{ $key }}" required></label>
-                        <label class="transaction-field">Sumber Dana<select name="biaya[{{ $code }}][akun]" data-cost-source="{{ $key }}" required><option value="101">Kas Tunai (101)</option><option value="102">Bank Operasional (102)</option></select></label>
+                        <div class="payment-cost-name"><span class="payment-coa">{{ $code }}</span><span><strong>{{ $name }}</strong><small>{{ $biayaDefaultLabel[$code] }}</small></span></div>
+                        <label class="transaction-field">Nominal Biaya<span class="payment-currency-input"><span aria-hidden="true">Rp</span><input type="text" inputmode="numeric" name="biaya[{{ $code }}][nominal]" value="{{ number_format((float) old('biaya.'.$code.'.nominal', $code === '501' ? 0 : $biayaDefault[$code]), 0, '', '') }}" data-cost-amount="{{ $key }}" data-default-value="{{ $biayaDefault[$code] }}" @if ($code === '501') data-wage-type="{{ $biayaDefault['501_jenis'] }}" @endif required autocomplete="off"></span></label>
+                        <label class="transaction-field">Sumber Dana<select name="biaya[{{ $code }}][akun]" data-cost-source required><option value="101" @selected(old('biaya.'.$code.'.akun', '101') === '101')>Kas Tunai (101)</option><option value="102" @selected(old('biaya.'.$code.'.akun') === '102')>Bank Operasional (102)</option></select>@error('biaya.'.$code.'.akun')<small class="transaction-field-error">{{ $message }}</small>@enderror</label>
                     </div>
                 @endforeach
             </div>
