@@ -35,7 +35,7 @@
                     <div><dt>Nominal</dt><dd>Rp{{ number_format((float) $pekerjaan->pembayaran->nominal_pembayaran, 0, ',', '.') }}</dd></div>
                     <div><dt>Metode</dt><dd>{{ $pekerjaan->pembayaran->metode_pembayaran }}</dd></div>
                     <div><dt>Sumber dana</dt><dd>{{ $pekerjaan->pembayaran->kode_akun_penerimaan === '101' ? 'Kas Tunai' : 'Bank Operasional' }}</dd></div>
-                    <div><dt>Bukti pembayaran</dt><dd>{{ $pekerjaan->pembayaran->bukti_pembayaran ?: '—' }}</dd></div>
+                    <div><dt>Bukti pembayaran</dt><dd>@if ($pekerjaan->pembayaran->bukti_pembayaran)<a href="{{ route('admin.pembayaran.bukti', $pekerjaan->pembayaran) }}" target="_blank" rel="noopener">Lihat bukti pembayaran</a>@else—@endif</dd></div>
                     <div class="transaction-detail-wide"><dt>Keterangan pembayaran</dt><dd>{{ $pekerjaan->pembayaran->keterangan ?: '—' }}</dd></div>
                 </dl>
             @else

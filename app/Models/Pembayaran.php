@@ -11,6 +11,11 @@ class Pembayaran extends Model
 
     protected $primaryKey = 'id_pembayaran';
 
+    protected $fillable = [
+        'id_pekerjaan', 'tanggal_pembayaran', 'nominal_pembayaran',
+        'metode_pembayaran', 'kode_akun_penerimaan', 'bukti_pembayaran', 'keterangan',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -22,5 +27,10 @@ class Pembayaran extends Model
     public function biayaOtomatis(): HasMany
     {
         return $this->hasMany(BiayaOtomatisPembayaran::class, 'id_pembayaran', 'id_pembayaran');
+    }
+
+    public function jurnal(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(JurnalUmum::class, 'id_pembayaran', 'id_pembayaran');
     }
 }

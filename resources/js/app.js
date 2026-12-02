@@ -144,6 +144,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 editLink.hidden = data.paid === 'true';
             }
 
+            const proofLink = document.getElementById('detail-proof-link');
+            if (proofLink) {
+                proofLink.href = data.proofUrl || '#';
+                proofLink.hidden = !data.proofUrl;
+            }
+
             openModal(modal, trigger);
         });
     });
@@ -234,13 +240,38 @@ document.addEventListener('DOMContentLoaded', () => {
         const submitButton = paymentForm.querySelector('[data-submit-payment]');
         const accountNames = { '101': 'Kas Tunai', '102': 'Bank Operasional' };
         const currency = (value) => `Rp${new Intl.NumberFormat('id-ID').format(Number(value) || 0)}`;
+        const numericAmount = (field) => Number(String(field?.value ?? '').replace(/\./g, '')) || 0;
         const editableFields = [...paymentForm.querySelectorAll('input:not([type="file"]), select, textarea')];
         const initialFieldValues = editableFields.map((field) => field.value);
 
         const getCostInputs = () => [...paymentForm.querySelectorAll('[data-cost-amount]')];
+        const formatCurrencyInput = (field) => {
+            if (!field) return;
+
+            const caret = field.selectionStart ?? field.value.length;
+            const digitsBeforeCaret = field.value.slice(0, caret).replace(/\D/g, '').length;
+            const digits = field.value.replace(/\D/g, '');
+            const formatted = formatThousands(digits);
+            field.value = formatted;
+
+            let nextCaret = 0;
+            let countedDigits = 0;
+            while (nextCaret < formatted.length && countedDigits < digitsBeforeCaret) {
+                if (/\d/.test(formatted[nextCaret])) countedDigits++;
+                nextCaret++;
+            }
+            field.setSelectionRange(nextCaret, nextCaret);
+        };
+
+        [amountField, ...getCostInputs()].forEach((field) => {
+            formatCurrencyInput(field);
+            field?.addEventListener('input', () => formatCurrencyInput(field));
+            field?.addEventListener('blur', () => formatCurrencyInput(field));
+        });
+
         const updatePaymentSummary = () => {
             const serviceValue = Number(workSelect?.selectedOptions[0]?.dataset.value) || 0;
-            const costs = getCostInputs().map((input) => Math.max(0, Number(input.value) || 0));
+            const costs = getCostInputs().map((input) => numericAmount(input));
             const total = serviceValue ? costs.reduce((sum, value) => sum + value, 0) : 0;
             const totalElement = paymentForm.querySelector('[data-total-cost]');
             const netElement = paymentForm.querySelector('[data-net-value]');
@@ -262,7 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const validatePayment = () => {
             const serviceValue = Number(workSelect?.selectedOptions[0]?.dataset.value) || 0;
-            const amountMatches = serviceValue > 0 && Number(amountField?.value) === serviceValue;
+            const amountMatches = serviceValue > 0 && numericAmount(amountField) === Math.round(serviceValue);
             const fileIsValid = Boolean(proofInput?.files?.[0]) && fileError?.hidden;
             const allFieldsAreValid = paymentForm.checkValidity() && amountMatches && fileIsValid;
 
@@ -291,19 +322,24 @@ document.addEventListener('DOMContentLoaded', () => {
             validatePayment();
         };
 
-        workSelect?.addEventListener('change', () => {
+        workSelect?.addEventListener('change', (event) => {
             const option = workSelect.selectedOptions[0];
             const serviceValue = Number(option?.dataset.value) || 0;
             if (customerField) customerField.value = option?.dataset.customer ?? '';
             if (serviceValueField) serviceValueField.value = serviceValue ? currency(serviceValue) : '';
-            if (amountField) amountField.value = serviceValue || '';
+            if (amountField) amountField.value = serviceValue ? Math.round(serviceValue) : '';
 
             const wageField = paymentForm.querySelector('[data-cost-amount="wage"]');
             const disposalField = paymentForm.querySelector('[data-cost-amount="disposal"]');
             const mealField = paymentForm.querySelector('[data-cost-amount="meal"]');
-            if (wageField) wageField.value = Math.round(serviceValue * 0.3);
-            if (disposalField) disposalField.value = serviceValue ? 150000 : 0;
-            if (mealField) mealField.value = serviceValue ? 50000 : 0;
+            if (event.isTrusted) {
+                if (wageField) wageField.value = wageField.dataset.wageType === 'Persentase'
+                    ? Math.round(serviceValue * Number(wageField.dataset.defaultValue || 0) / 100)
+                    : Math.round(Number(wageField.dataset.defaultValue || 0));
+                if (disposalField) disposalField.value = serviceValue ? disposalField.dataset.defaultValue : 0;
+                if (mealField) mealField.value = serviceValue ? mealField.dataset.defaultValue : 0;
+                [wageField, disposalField, mealField, amountField].forEach((field) => formatCurrencyInput(field));
+            }
             updatePaymentSummary();
             validatePayment();
         });
@@ -342,7 +378,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!paymentForm.checkValidity() || paymentForm.dataset.storeAvailable !== 'true') {
                 event.preventDefault();
                 paymentForm.reportValidity();
+                return;
             }
+
+            [amountField, ...getCostInputs()].forEach((field) => {
+                field.value = field.value.replace(/\./g, '');
+            });
         });
 
         paymentForm.querySelector('[data-cancel-payment]')?.addEventListener('click', (event) => {

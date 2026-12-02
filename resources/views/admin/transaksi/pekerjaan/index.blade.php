@@ -82,6 +82,7 @@
                                         data-value="Rp{{ number_format((float) $item->nilai_jasa, 0, ',', '.') }}"
                                         data-status="{{ $item->status }}"
                                         data-paid="{{ $item->pembayaran ? 'true' : 'false' }}"
+                                        data-proof-url="{{ $item->pembayaran?->bukti_pembayaran ? route('admin.pembayaran.bukti', $item->pembayaran) : '' }}"
                                         data-costs="{{ $item->pembayaran?->biayaOtomatis->map(fn ($cost) => ['jenis' => $cost->jenis_biaya, 'nominal' => (float) $cost->nominal_biaya])->values()->toJson() ?? '[]' }}"
                                         aria-label="Lihat detail {{ $item->kode_pekerjaan }}">
                                         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
@@ -229,6 +230,7 @@
             </div>
             <footer class="transaction-modal-footer">
                 <button class="button button-quiet" type="button" data-close-modal>Tutup</button>
+                <a class="button button-quiet" id="detail-proof-link" href="#" target="_blank" rel="noopener" hidden>Lihat Bukti Pembayaran</a>
                 <a class="button button-primary" id="detail-edit-link" href="#">Ubah Pekerjaan</a>
             </footer>
         </section>

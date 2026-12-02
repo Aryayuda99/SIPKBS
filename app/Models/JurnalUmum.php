@@ -3,8 +3,29 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JurnalUmum extends Model
 {
     protected $table = 'jurnal_umum';
+
+    protected $primaryKey = 'id_jurnal';
+
+    protected $fillable = ['nomor_jurnal', 'tanggal_jurnal', 'keterangan', 'id_pembayaran', 'id_biaya_otomatis', 'id_pengeluaran', 'id_transaksi_pendanaan'];
+
+    public function details(): HasMany
+    {
+        return $this->hasMany(JurnalDetail::class, 'id_jurnal', 'id_jurnal');
+    }
+
+    public function pembayaran(): BelongsTo
+    {
+        return $this->belongsTo(Pembayaran::class, 'id_pembayaran', 'id_pembayaran');
+    }
+
+    public function biayaOtomatis(): BelongsTo
+    {
+        return $this->belongsTo(BiayaOtomatisPembayaran::class, 'id_biaya_otomatis', 'id_biaya_otomatis');
+    }
 }
