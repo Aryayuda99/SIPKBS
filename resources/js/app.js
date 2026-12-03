@@ -158,25 +158,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const customerName = document.getElementById('customer-name');
     const customerPhone = document.getElementById('customer-phone');
     const customerAddress = document.getElementById('customer-address');
+    const customerSelect = document.getElementById('customer-select');
     const workAddress = document.getElementById('work-address');
     const workAddressField = document.getElementById('work-address-field');
     const differentWorkAddress = document.getElementById('different-work-address');
-    const customerOptions = [...document.querySelectorAll('#known-customers option')];
-
     const syncCustomer = () => {
         if (!customerId || !customerName || !customerPhone || !customerAddress) return;
 
-        const customer = customerOptions.find((option) => option.value.trim().toLocaleLowerCase() === customerName.value.trim().toLocaleLowerCase());
-        const isExistingCustomer = Boolean(customer);
-        customerId.value = customer?.dataset.id ?? 'baru';
-        customerPhone.readOnly = isExistingCustomer;
-        customerAddress.readOnly = isExistingCustomer;
-        customerPhone.required = !isExistingCustomer;
-        customerAddress.required = !isExistingCustomer;
+        const selectedId = customerSelect?.value ?? 'baru';
+        const customer = selectedId === 'baru' ? null : customerSelect?.selectedOptions[0];
+        const isNewCustomer = !customer;
+        const changedToNew = isNewCustomer && customerId.value !== 'baru';
+        customerId.value = selectedId;
+        customerName.readOnly = !isNewCustomer;
+        customerPhone.readOnly = !isNewCustomer;
+        customerAddress.readOnly = !isNewCustomer;
+        customerName.required = isNewCustomer;
+        customerPhone.required = isNewCustomer;
+        customerAddress.required = isNewCustomer;
 
         if (customer) {
+            customerName.value = customer.dataset.name ?? '';
             customerPhone.value = customer.dataset.phone ?? '';
             customerAddress.value = customer.dataset.address ?? '';
+        } else if (changedToNew) {
+            customerName.value = '';
+            customerPhone.value = '';
+            customerAddress.value = '';
+            if (workAddress) workAddress.value = '';
         }
 
         syncWorkAddress();
@@ -192,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
         workAddress.value = differentWorkAddress.checked ? workAddress.value : customerAddress.value;
     }
 
-    customerName?.addEventListener('input', syncCustomer);
+    customerSelect?.addEventListener('change', syncCustomer);
     customerAddress?.addEventListener('input', syncWorkAddress);
     differentWorkAddress?.addEventListener('change', syncWorkAddress);
     syncCustomer();

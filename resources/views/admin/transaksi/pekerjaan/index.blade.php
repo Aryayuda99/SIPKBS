@@ -123,13 +123,16 @@
                 <div class="transaction-modal-body">
                     <div class="transaction-modal-grid">
                         <input type="hidden" name="pelanggan_id" id="pelanggan-id" value="{{ old('pelanggan_id', 'baru') }}">
-                        <datalist id="known-customers">
+                        <label class="transaction-field transaction-field--wide">Pilih pelanggan
+                            <select id="customer-select" aria-label="Pilih pelanggan">
+                                <option value="baru" @selected(old('pelanggan_id', 'baru') === 'baru')>+ Catat pelanggan baru (termasuk nama yang sama)</option>
                             @foreach ($pelanggan as $customer)
-                                <option value="{{ $customer->nama_pelanggan }}" data-id="{{ $customer->id_pelanggan }}" data-phone="{{ $customer->no_telp }}" data-address="{{ $customer->alamat }}"></option>
+                                    <option value="{{ $customer->id_pelanggan }}" data-name="{{ $customer->nama_pelanggan }}" data-phone="{{ $customer->no_telp }}" data-address="{{ $customer->alamat }}" @selected((string) old('pelanggan_id') === (string) $customer->id_pelanggan)>{{ $customer->nama_pelanggan }} — {{ $customer->no_telp }} — {{ $customer->alamat }}</option>
                             @endforeach
-                        </datalist>
+                            </select>
+                        </label>
                         <label class="transaction-field">Nama Pelanggan
-                            <input name="nama_pelanggan" id="customer-name" list="known-customers" maxlength="100" value="{{ old('nama_pelanggan', $pelanggan->firstWhere('id_pelanggan', old('pelanggan_id'))?->nama_pelanggan) }}" placeholder="Masukkan nama pelanggan" autocomplete="off" required>
+                            <input name="nama_pelanggan" id="customer-name" maxlength="100" value="{{ old('nama_pelanggan', $pelanggan->firstWhere('id_pelanggan', old('pelanggan_id'))?->nama_pelanggan) }}" placeholder="Masukkan nama pelanggan" autocomplete="off" required>
                             @error('pelanggan_id')<small class="transaction-field-error">{{ $message }}</small>@enderror
                             @error('nama_pelanggan')<small class="transaction-field-error">{{ $message }}</small>@enderror
                         </label>
