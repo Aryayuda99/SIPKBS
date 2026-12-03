@@ -20,7 +20,7 @@
                     <select name="pelanggan_id" id="pelanggan-id" required>
                         <option value="">Pilih pelanggan terdaftar</option>
                         @foreach ($pelanggan as $customer)
-                            <option value="{{ $customer->id_pelanggan }}" @selected(old('pelanggan_id') == $customer->id_pelanggan)>{{ $customer->nama_pelanggan }} — {{ $customer->no_telp }}</option>
+                            <option value="{{ $customer->id_pelanggan }}" @selected(old('pelanggan_id') == $customer->id_pelanggan)>{{ $customer->nama_pelanggan }} — {{ $customer->no_telp }} — {{ $customer->alamat }}</option>
                         @endforeach
                         <option value="baru" @selected(old('pelanggan_id') === 'baru')>+ Catat pelanggan baru</option>
                     </select>

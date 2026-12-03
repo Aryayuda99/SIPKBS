@@ -71,13 +71,11 @@ class PekerjaanController extends Controller
 
         $pekerjaan = DB::transaction(function () use ($data): Pekerjaan {
             if ($data['pelanggan_id'] === 'baru') {
-                $pelanggan = Pelanggan::query()->firstOrCreate(
-                    ['no_telp' => trim($data['no_telp'])],
-                    [
-                        'nama_pelanggan' => trim($data['nama_pelanggan']),
-                        'alamat' => trim($data['alamat_pelanggan']),
-                    ],
-                );
+                $pelanggan = Pelanggan::query()->create([
+                    'nama_pelanggan' => trim($data['nama_pelanggan']),
+                    'no_telp' => trim($data['no_telp']),
+                    'alamat' => trim($data['alamat_pelanggan']),
+                ]);
             } else {
                 $pelanggan = Pelanggan::query()->findOrFail($data['pelanggan_id']);
             }
