@@ -13,7 +13,7 @@
         @else
             <span class="transaction-tab is-disabled" aria-disabled="true">Pembayaran</span>
         @endif
-        <span class="transaction-tab is-disabled" aria-disabled="true">Pengeluaran</span>
+        <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}">Pengeluaran</a>
         <span class="transaction-tab is-disabled" aria-disabled="true">Modal &amp; Pinjaman</span>
     </nav>
 

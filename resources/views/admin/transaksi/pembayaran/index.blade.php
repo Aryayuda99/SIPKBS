@@ -9,7 +9,7 @@
     <nav class="transaction-tabs" aria-label="Jenis transaksi">
         <a class="transaction-tab" href="{{ route('admin.pekerjaan.index') }}">Pekerjaan</a>
         <span class="transaction-tab is-active" aria-current="page">Pembayaran</span>
-        <span class="transaction-tab is-disabled" aria-disabled="true">Pengeluaran</span>
+        <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}">Pengeluaran</a>
         <span class="transaction-tab is-disabled" aria-disabled="true">Modal &amp; Pinjaman</span>
     </nav>
 
