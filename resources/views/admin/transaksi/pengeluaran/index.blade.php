@@ -10,7 +10,7 @@
         <a class="transaction-tab" href="{{ route('admin.pekerjaan.index') }}">Pekerjaan</a>
         <a class="transaction-tab" href="{{ route('admin.pembayaran.index') }}">Pembayaran</a>
         <span class="transaction-tab is-active" aria-current="page">Pengeluaran</span>
-        <span class="transaction-tab is-disabled" aria-disabled="true">Modal &amp; Pinjaman</span>
+        <a class="transaction-tab" href="{{ route('admin.pendanaan.index') }}">Modal &amp; Pinjaman</a>
     </nav>
 
     <section class="transaction-card payment-card expense-card" aria-labelledby="expense-heading">

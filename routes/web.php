@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PembayaranController;
+use App\Http\Controllers\Admin\PendanaanController;
 use App\Http\Controllers\Admin\PengeluaranController;
 use App\Http\Controllers\Admin\PekerjaanController;
 use App\Http\Controllers\AuthController;
@@ -36,5 +37,6 @@ Route::middleware('auth')
         Route::post('pembayaran', [PembayaranController::class, 'store'])->name('pembayaran.store');
 
         Route::get('pengeluaran', [PengeluaranController::class, 'index'])->name('pengeluaran.index');
+        Route::get('pendanaan', [PendanaanController::class, 'index'])->name('pendanaan.index');
 
     });

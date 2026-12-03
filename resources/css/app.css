@@ -578,6 +578,10 @@ body.modal-open { overflow: hidden; }
 .expense-journal-lines > div > span { padding: 6px 9px; border-radius: 6px; background: #dff3e9; color: #168858; font-weight: 700; }
 .expense-journal-lines > div > strong { font-size: 11px; }
 .expense-frontend-note { margin: 15px 0 0; color: #8795aa; font-size: 10px; }
+.funding-accounting-note { margin-top: 18px; padding: 15px 18px; border-radius: 9px; background: #fff7eb; color: #c56b0b; }
+.funding-accounting-note strong { font-size: 11px; }
+.funding-accounting-note p { margin: 5px 0 0; font-size: 10px; line-height: 1.5; }
+.funding-proof-field { margin-top: 20px; }
 @media (max-width: 760px) {
     .expense-card { padding: 16px; }
     .expense-fields, .expense-journal-lines { grid-template-columns: 1fr; }
