@@ -474,4 +474,52 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         updateExpenseJournal();
     }
+
+    const fundingForm = document.querySelector('[data-funding-form]');
+    if (fundingForm) {
+        const typeField = fundingForm.querySelector('[data-funding-type]');
+        const sourceField = fundingForm.querySelector('[data-funding-source]');
+        const fundingAmount = fundingForm.querySelector('[data-funding-amount]');
+        const updateFundingJournal = () => {
+            const type = typeField?.selectedOptions[0];
+            const source = sourceField?.selectedOptions[0];
+            const sourceCode = source?.value ?? '—';
+            const sourceName = source?.dataset.name ?? 'Pilih sumber dana';
+            const creditCode = type?.value ?? '—';
+            const creditName = type?.dataset.name ?? 'Pilih jenis transaksi';
+            const debit = fundingForm.querySelector('[data-funding-debit]');
+            const credit = fundingForm.querySelector('[data-funding-credit]');
+            if (debit) debit.textContent = `${sourceCode} · ${sourceName}`;
+            if (credit) credit.textContent = `${creditCode} · ${creditName}`;
+        };
+
+        const formatFundingAmount = () => {
+            if (!fundingAmount) return;
+
+            const caret = fundingAmount.selectionStart ?? fundingAmount.value.length;
+            const digitsBeforeCaret = fundingAmount.value.slice(0, caret).replace(/\D/g, '').length;
+            const digits = fundingAmount.value.replace(/\D/g, '');
+            const formatted = formatThousands(digits);
+            fundingAmount.value = formatted;
+
+            let nextCaret = 0;
+            let countedDigits = 0;
+            while (nextCaret < formatted.length && countedDigits < digitsBeforeCaret) {
+                if (/\d/.test(formatted[nextCaret])) countedDigits++;
+                nextCaret++;
+            }
+            fundingAmount.setSelectionRange(nextCaret, nextCaret);
+        };
+
+        typeField?.addEventListener('change', updateFundingJournal);
+        sourceField?.addEventListener('change', updateFundingJournal);
+        fundingAmount?.addEventListener('input', formatFundingAmount);
+        fundingAmount?.addEventListener('blur', formatFundingAmount);
+        fundingForm.querySelector('[data-funding-proof]')?.addEventListener('change', (event) => {
+            const fileLabel = fundingForm.querySelector('[data-funding-file-label]');
+            const file = event.target.files?.[0];
+            if (fileLabel) fileLabel.textContent = file?.name ?? 'PNG, JPG, atau PDF (maks. 5 MB)';
+        });
+        updateFundingJournal();
+    }
 });

@@ -10,7 +10,7 @@
         <a class="transaction-tab" href="{{ route('admin.pekerjaan.index') }}">Pekerjaan</a>
         <span class="transaction-tab is-active" aria-current="page">Pembayaran</span>
         <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}">Pengeluaran</a>
-        <span class="transaction-tab is-disabled" aria-disabled="true">Modal &amp; Pinjaman</span>
+        <a class="transaction-tab" href="{{ route('admin.pendanaan.index') }}">Modal &amp; Pinjaman</a>
     </nav>
 
     @if ($errors->any())
