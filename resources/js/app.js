@@ -424,4 +424,54 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         validatePayment();
     }
+
+    const expenseForm = document.querySelector('[data-expense-form]');
+    if (expenseForm) {
+        const categoryField = expenseForm.querySelector('[data-expense-category]');
+        const sourceField = expenseForm.querySelector('[data-expense-source]');
+        const expenseAmount = expenseForm.querySelector('[data-expense-amount]');
+        const updateExpenseJournal = () => {
+            const category = categoryField?.selectedOptions[0];
+            const source = sourceField?.selectedOptions[0];
+            const debitCode = category?.value ?? '—';
+            const debitName = category?.dataset.name ?? 'Pilih kategori pengeluaran';
+            const creditCode = source?.value ?? '—';
+            const creditName = source?.dataset.name ?? 'Pilih sumber dana';
+
+            const account = expenseForm.querySelector('[data-expense-account]');
+            const debit = expenseForm.querySelector('[data-expense-debit]');
+            const credit = expenseForm.querySelector('[data-expense-credit]');
+            if (account) account.textContent = `${debitCode} — ${debitName}`;
+            if (debit) debit.textContent = `${debitCode} · ${debitName}`;
+            if (credit) credit.textContent = `${creditCode} · ${creditName}`;
+        };
+
+        categoryField?.addEventListener('change', updateExpenseJournal);
+        sourceField?.addEventListener('change', updateExpenseJournal);
+        const formatExpenseAmount = () => {
+            if (!expenseAmount) return;
+
+            const caret = expenseAmount.selectionStart ?? expenseAmount.value.length;
+            const digitsBeforeCaret = expenseAmount.value.slice(0, caret).replace(/\D/g, '').length;
+            const digits = expenseAmount.value.replace(/\D/g, '');
+            const formatted = formatThousands(digits);
+            expenseAmount.value = formatted;
+
+            let nextCaret = 0;
+            let countedDigits = 0;
+            while (nextCaret < formatted.length && countedDigits < digitsBeforeCaret) {
+                if (/\d/.test(formatted[nextCaret])) countedDigits++;
+                nextCaret++;
+            }
+            expenseAmount.setSelectionRange(nextCaret, nextCaret);
+        };
+        expenseAmount?.addEventListener('input', formatExpenseAmount);
+        expenseAmount?.addEventListener('blur', formatExpenseAmount);
+        expenseForm.querySelector('[data-expense-proof]')?.addEventListener('change', (event) => {
+            const fileLabel = expenseForm.querySelector('[data-expense-file-label]');
+            const file = event.target.files?.[0];
+            if (fileLabel) fileLabel.textContent = file?.name ?? 'PNG, JPG, atau PDF (maks. 5 MB)';
+        });
+        updateExpenseJournal();
+    }
 });

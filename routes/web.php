@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PembayaranController;
+use App\Http\Controllers\Admin\PengeluaranController;
 use App\Http\Controllers\Admin\PekerjaanController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
@@ -33,5 +34,7 @@ Route::middleware('auth')
         Route::get('pembayaran/pekerjaan/{pekerjaan}', [PembayaranController::class, 'showWork'])->name('pembayaran.pekerjaan.show');
         Route::get('pembayaran/{pembayaran}/bukti', [PembayaranController::class, 'showProof'])->name('pembayaran.bukti');
         Route::post('pembayaran', [PembayaranController::class, 'store'])->name('pembayaran.store');
+
+        Route::get('pengeluaran', [PengeluaranController::class, 'index'])->name('pengeluaran.index');
 
     });
