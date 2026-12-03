@@ -271,19 +271,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const updatePaymentSummary = () => {
             const serviceValue = Number(workSelect?.selectedOptions[0]?.dataset.value) || 0;
+            const paymentAmount = numericAmount(amountField);
             const costs = getCostInputs().map((input) => numericAmount(input));
             const total = serviceValue ? costs.reduce((sum, value) => sum + value, 0) : 0;
+            const receiptAmount = serviceValue ? paymentAmount : 0;
             const totalElement = paymentForm.querySelector('[data-total-cost]');
             const netElement = paymentForm.querySelector('[data-net-value]');
 
             if (totalElement) totalElement.textContent = currency(total);
-            if (netElement) netElement.textContent = currency(serviceValue - total);
+            if (netElement) netElement.textContent = currency(receiptAmount - total);
 
             const receiptAccount = accountNames[paymentForm.querySelector('#payment-source')?.value] ?? 'Pilih sumber penerimaan';
             const receiptDebit = paymentForm.querySelector('[data-receipt-debit]');
             const receiptCredit = paymentForm.querySelector('[data-receipt-credit]');
             if (receiptDebit) receiptDebit.textContent = `Debit ${paymentForm.querySelector('#payment-source')?.value || '—'} · ${receiptAccount}`;
-            if (receiptCredit) receiptCredit.textContent = `Kredit 401 · Pendapatan Jasa — ${currency(serviceValue)}`;
+            if (receiptCredit) receiptCredit.textContent = `Kredit 401 · Pendapatan Jasa — ${currency(receiptAmount)}`;
 
             const sources = [...paymentForm.querySelectorAll('[data-cost-source]')]
                 .map((select) => accountNames[select.value] ?? 'Pilih sumber dana');
@@ -293,11 +295,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const validatePayment = () => {
             const serviceValue = Number(workSelect?.selectedOptions[0]?.dataset.value) || 0;
-            const amountMatches = serviceValue > 0 && numericAmount(amountField) === Math.round(serviceValue);
+            const amountIsValid = serviceValue > 0 && numericAmount(amountField) > 0;
             const fileIsValid = Boolean(proofInput?.files?.[0]) && fileError?.hidden;
-            const allFieldsAreValid = paymentForm.checkValidity() && amountMatches && fileIsValid;
+            const allFieldsAreValid = paymentForm.checkValidity() && amountIsValid && fileIsValid;
 
-            amountError?.toggleAttribute('hidden', !amountField?.value || amountMatches);
+            amountError?.toggleAttribute('hidden', !amountField?.value || amountIsValid);
             if (submitButton) {
                 submitButton.disabled = paymentForm.dataset.storeAvailable !== 'true' || !allFieldsAreValid;
             }
@@ -327,7 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const serviceValue = Number(option?.dataset.value) || 0;
             if (customerField) customerField.value = option?.dataset.customer ?? '';
             if (serviceValueField) serviceValueField.value = serviceValue ? currency(serviceValue) : '';
-            if (amountField) amountField.value = serviceValue ? Math.round(serviceValue) : '';
+            if (amountField && (event.isTrusted || !amountField.value)) amountField.value = serviceValue ? Math.round(serviceValue) : '';
 
             const wageField = paymentForm.querySelector('[data-cost-amount="wage"]');
             const disposalField = paymentForm.querySelector('[data-cost-amount="disposal"]');
@@ -336,13 +338,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (wageField) wageField.value = wageField.dataset.wageType === 'Persentase'
                     ? Math.round(serviceValue * Number(wageField.dataset.defaultValue || 0) / 100)
                     : Math.round(Number(wageField.dataset.defaultValue || 0));
-                if (disposalField) disposalField.value = serviceValue ? disposalField.dataset.defaultValue : 0;
-                if (mealField) mealField.value = serviceValue ? mealField.dataset.defaultValue : 0;
+                if (disposalField) disposalField.value = serviceValue ? Math.round(Number(disposalField.dataset.defaultValue) || 0) : 0;
+                if (mealField) mealField.value = serviceValue ? Math.round(Number(mealField.dataset.defaultValue) || 0) : 0;
                 [wageField, disposalField, mealField, amountField].forEach((field) => formatCurrencyInput(field));
             }
             updatePaymentSummary();
             validatePayment();
         });
+
+        const syncWageToPayment = () => {
+            const wageField = paymentForm.querySelector('[data-cost-amount="wage"]');
+            if (wageField?.dataset.wageType === 'Persentase') {
+                const percentage = Number(wageField.dataset.defaultValue || 0);
+                wageField.value = String(Math.round(numericAmount(amountField) * percentage / 100));
+                formatCurrencyInput(wageField);
+            }
+        };
+
+        amountField?.addEventListener('input', syncWageToPayment);
 
         paymentForm.addEventListener('input', () => {
             updatePaymentSummary();
@@ -396,6 +409,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (workSelect?.selectedOptions[0]?.dataset.value) {
             workSelect.dispatchEvent(new Event('change'));
+            syncWageToPayment();
         } else {
             updatePaymentSummary();
         }

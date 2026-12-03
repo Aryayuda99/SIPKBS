@@ -47,15 +47,9 @@ class PembayaranService
                     ]);
                 }
 
-                if ((int) round((float) $data['nominal_pembayaran'] * 100) !== (int) round((float) $work->nilai_jasa * 100)) {
-                    throw ValidationException::withMessages([
-                        'nominal_pembayaran' => 'Nominal pembayaran harus sama dengan nilai jasa pekerjaan.',
-                    ]);
-                }
-
                 $payment = $work->pembayaran()->create([
                     'tanggal_pembayaran' => $data['tanggal_pembayaran'],
-                    'nominal_pembayaran' => $work->nilai_jasa,
+                    'nominal_pembayaran' => $data['nominal_pembayaran'],
                     'metode_pembayaran' => $data['kode_akun_penerimaan'] === '101' ? 'Tunai' : 'Transfer',
                     'kode_akun_penerimaan' => $data['kode_akun_penerimaan'],
                     'bukti_pembayaran' => $path,
@@ -68,8 +62,8 @@ class PembayaranService
                     $data['tanggal_pembayaran'],
                     'Penerimaan pembayaran pekerjaan '.$work->kode_pekerjaan,
                     [
-                        ['coa' => $data['kode_akun_penerimaan'], 'debit' => $work->nilai_jasa, 'credit' => 0],
-                        ['coa' => '401', 'debit' => 0, 'credit' => $work->nilai_jasa],
+                        ['coa' => $data['kode_akun_penerimaan'], 'debit' => $data['nominal_pembayaran'], 'credit' => 0],
+                        ['coa' => '401', 'debit' => 0, 'credit' => $data['nominal_pembayaran']],
                     ],
                 );
 

@@ -54,7 +54,7 @@
                 <label class="transaction-field">Tanggal Pembayaran<input type="date" name="tanggal_pembayaran" value="{{ old('tanggal_pembayaran') }}" required>@error('tanggal_pembayaran')<small class="transaction-field-error">{{ $message }}</small>@enderror</label>
                 <label class="transaction-field">Nominal Pembayaran
                     <span class="payment-currency-input"><span aria-hidden="true">Rp</span><input id="payment-amount" type="text" inputmode="numeric" name="nominal_pembayaran" value="{{ old('nominal_pembayaran') }}" placeholder="Masukkan nominal" required aria-describedby="payment-amount-help payment-amount-error" autocomplete="off"></span>
-                    <small id="payment-amount-error" class="transaction-field-error" data-amount-error hidden>Nominal pembayaran harus sama dengan nilai jasa.</small>
+                    <small id="payment-amount-error" class="transaction-field-error" data-amount-error hidden>Nominal pembayaran wajib lebih dari nol.</small>
                     @error('nominal_pembayaran')<small class="transaction-field-error">{{ $message }}</small>@enderror
                 </label>
                 <label class="transaction-field">Sumber Penerimaan
