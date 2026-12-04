@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\BiayaOtomatisPembayaran;
-use App\Models\JurnalUmum;
 use App\Models\Pekerjaan;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +19,8 @@ class PembayaranService
         'Pembuangan Limbah' => ['coa' => '503', 'submitted' => '503'],
         'Uang Makan' => ['coa' => '502', 'submitted' => '502'],
     ];
+
+    public function __construct(private readonly JurnalService $jurnalService) {}
 
     public function store(array $data, UploadedFile $proof): void
     {
@@ -56,7 +57,7 @@ class PembayaranService
                     'keterangan' => $data['keterangan'] ?? null,
                 ]);
 
-                $paymentJournal = $this->createJournal(
+                $paymentJournal = $this->jurnalService->createBalancedJournal(
                     'id_pembayaran',
                     $payment->id_pembayaran,
                     $data['tanggal_pembayaran'],
@@ -76,7 +77,7 @@ class PembayaranService
                     ]);
 
                     if ((float) $submitted['nominal'] > 0) {
-                        $this->createJournal(
+                        $this->jurnalService->createBalancedJournal(
                             'id_biaya_otomatis',
                             $cost->id_biaya_otomatis,
                             $data['tanggal_pembayaran'],
@@ -106,31 +107,4 @@ class PembayaranService
         }
     }
 
-    private function createJournal(string $sourceColumn, int $sourceId, string $date, string $description, array $lines): JurnalUmum
-    {
-        $journal = JurnalUmum::query()->create([
-            'nomor_jurnal' => 'JRN-'.now()->format('YmdHis').'-'.Str::upper(Str::random(6)),
-            'tanggal_jurnal' => $date,
-            'keterangan' => $description,
-            $sourceColumn => $sourceId,
-        ]);
-
-        foreach ($lines as $line) {
-            $journal->details()->create([
-                'id_coa' => DB::table('coa')->where('kode_coa', $line['coa'])->value('id_coa')
-                    ?? throw new RuntimeException('COA '.$line['coa'].' tidak ditemukan.'),
-                'nominal_debit' => $line['debit'],
-                'nominal_kredit' => $line['credit'],
-                'keterangan' => $description,
-            ]);
-        }
-
-        $debitCents = (int) round(array_sum(array_column($lines, 'debit')) * 100);
-        $creditCents = (int) round(array_sum(array_column($lines, 'credit')) * 100);
-        if ($debitCents !== $creditCents) {
-            throw new RuntimeException('Jurnal '.$description.' tidak seimbang.');
-        }
-
-        return $journal;
-    }
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BiayaOtomatisPembayaran extends Model
 {
@@ -15,5 +16,10 @@ class BiayaOtomatisPembayaran extends Model
     public function jurnal(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(JurnalUmum::class, 'id_biaya_otomatis', 'id_biaya_otomatis');
+    }
+
+    public function pembayaran(): BelongsTo
+    {
+        return $this->belongsTo(Pembayaran::class, 'id_pembayaran', 'id_pembayaran');
     }
 }

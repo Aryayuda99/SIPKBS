@@ -28,4 +28,14 @@ class JurnalUmum extends Model
     {
         return $this->belongsTo(BiayaOtomatisPembayaran::class, 'id_biaya_otomatis', 'id_biaya_otomatis');
     }
+
+    public function pengeluaran(): BelongsTo
+    {
+        return $this->belongsTo(Pengeluaran::class, 'id_pengeluaran', 'id_pengeluaran');
+    }
+
+    public function transaksiPendanaan(): BelongsTo
+    {
+        return $this->belongsTo(TransaksiPendanaan::class, 'id_transaksi_pendanaan', 'id_transaksi_pendanaan');
+    }
 }

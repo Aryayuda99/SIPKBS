@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StorePengeluaranRequest;
+use App\Services\PengeluaranService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class PengeluaranController extends Controller
@@ -20,5 +23,12 @@ class PengeluaranController extends Controller
         ];
 
         return view('admin.transaksi.pengeluaran.index', compact('kategoriPengeluaran'));
+    }
+
+    public function store(StorePengeluaranRequest $request, PengeluaranService $service): RedirectResponse
+    {
+        $service->store($request->validated(), $request->file('bukti_pengeluaran'));
+
+        return redirect()->route('admin.pengeluaran.index')->with('success', 'Pengeluaran berhasil disimpan dan jurnal telah dibuat.');
     }
 }

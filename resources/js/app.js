@@ -467,10 +467,19 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         expenseAmount?.addEventListener('input', formatExpenseAmount);
         expenseAmount?.addEventListener('blur', formatExpenseAmount);
+        formatExpenseAmount();
         expenseForm.querySelector('[data-expense-proof]')?.addEventListener('change', (event) => {
             const fileLabel = expenseForm.querySelector('[data-expense-file-label]');
             const file = event.target.files?.[0];
             if (fileLabel) fileLabel.textContent = file?.name ?? 'PNG, JPG, atau PDF (maks. 5 MB)';
+        });
+        expenseForm.addEventListener('submit', (event) => {
+            if (!expenseForm.checkValidity()) {
+                event.preventDefault();
+                expenseForm.reportValidity();
+                return;
+            }
+            if (expenseAmount) expenseAmount.value = expenseAmount.value.replace(/\./g, '');
         });
         updateExpenseJournal();
     }
@@ -485,12 +494,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const source = sourceField?.selectedOptions[0];
             const sourceCode = source?.value ?? '—';
             const sourceName = source?.dataset.name ?? 'Pilih sumber dana';
-            const creditCode = type?.value ?? '—';
+            const creditCode = type?.dataset.code ?? '—';
             const creditName = type?.dataset.name ?? 'Pilih jenis transaksi';
             const debit = fundingForm.querySelector('[data-funding-debit]');
             const credit = fundingForm.querySelector('[data-funding-credit]');
-            if (debit) debit.textContent = `${sourceCode} · ${sourceName}`;
-            if (credit) credit.textContent = `${creditCode} · ${creditName}`;
+            const isPrincipalRepayment = type?.value === 'Pembayaran Pokok Pinjaman';
+            if (debit) debit.textContent = isPrincipalRepayment ? `${creditCode} · ${creditName}` : `${sourceCode} · ${sourceName}`;
+            if (credit) credit.textContent = isPrincipalRepayment ? `${sourceCode} · ${sourceName}` : `${creditCode} · ${creditName}`;
         };
 
         const formatFundingAmount = () => {
@@ -515,10 +525,19 @@ document.addEventListener('DOMContentLoaded', () => {
         sourceField?.addEventListener('change', updateFundingJournal);
         fundingAmount?.addEventListener('input', formatFundingAmount);
         fundingAmount?.addEventListener('blur', formatFundingAmount);
+        formatFundingAmount();
         fundingForm.querySelector('[data-funding-proof]')?.addEventListener('change', (event) => {
             const fileLabel = fundingForm.querySelector('[data-funding-file-label]');
             const file = event.target.files?.[0];
             if (fileLabel) fileLabel.textContent = file?.name ?? 'PNG, JPG, atau PDF (maks. 5 MB)';
+        });
+        fundingForm.addEventListener('submit', (event) => {
+            if (!fundingForm.checkValidity()) {
+                event.preventDefault();
+                fundingForm.reportValidity();
+                return;
+            }
+            if (fundingAmount) fundingAmount.value = fundingAmount.value.replace(/\./g, '');
         });
         updateFundingJournal();
     }

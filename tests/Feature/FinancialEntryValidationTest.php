@@ -1,0 +1,78 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\PendanaanService;
+use App\Services\PengeluaranService;
+use Illuminate\Http\UploadedFile;
+use Mockery;
+use Tests\TestCase;
+
+class FinancialEntryValidationTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['session.driver' => 'array']);
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->actingAs((new User)->forceFill(['id' => 1, 'username' => 'admin-test', 'name' => 'Admin Test']));
+    }
+
+    public function test_expense_normalizes_grouped_amount_and_requires_a_valid_proof(): void
+    {
+        $this->mock(PengeluaranService::class, function ($mock): void {
+            $mock->shouldReceive('store')
+                ->once()
+                ->with(
+                    Mockery::on(fn (array $data): bool => $data['kode_coa_beban'] === '505' && (float) $data['nominal_pengeluaran'] === 1500000.0),
+                    Mockery::type(UploadedFile::class),
+                );
+        });
+
+        $this->post(route('admin.pengeluaran.store'), [
+            'tanggal_pengeluaran' => '2026-12-03',
+            'kode_coa_beban' => '505',
+            'nominal_pengeluaran' => '1.500.000',
+            'kode_akun_sumber' => '102',
+            'keterangan' => 'Bunga pinjaman',
+            'bukti_pengeluaran' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
+        ])->assertRedirect(route('admin.pengeluaran.index'));
+    }
+
+    public function test_principal_repayment_is_an_allowed_funding_type_and_requires_proof(): void
+    {
+        $this->mock(PendanaanService::class, function ($mock): void {
+            $mock->shouldReceive('store')
+                ->once()
+                ->with(
+                    Mockery::on(fn (array $data): bool => $data['jenis_transaksi'] === 'Pembayaran Pokok Pinjaman'
+                        && $data['kode_akun_kas_bank'] === '101'
+                        && (float) $data['nominal_transaksi'] === 750000.0),
+                    Mockery::type(UploadedFile::class),
+                );
+        });
+
+        $this->post(route('admin.pendanaan.store'), [
+            'tanggal_transaksi' => '2026-12-03',
+            'jenis_transaksi' => 'Pembayaran Pokok Pinjaman',
+            'nominal_transaksi' => '750.000',
+            'kode_akun_kas_bank' => '101',
+            'bukti_transaksi' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
+        ])->assertRedirect(route('admin.pendanaan.index'));
+    }
+
+    public function test_funding_transaction_without_proof_is_rejected(): void
+    {
+        $this->mock(PendanaanService::class, function ($mock): void {
+            $mock->shouldNotReceive('store');
+        });
+
+        $this->from(route('admin.pendanaan.index'))->post(route('admin.pendanaan.store'), [
+            'tanggal_transaksi' => '2026-12-03',
+            'jenis_transaksi' => 'Tambahan Modal Pemilik',
+            'nominal_transaksi' => '1000000',
+            'kode_akun_kas_bank' => '102',
+        ])->assertSessionHasErrors('bukti_transaksi');
+    }
+}

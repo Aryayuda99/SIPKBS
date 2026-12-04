@@ -50,7 +50,7 @@ class PekerjaanController extends Controller
         }
 
         $pekerjaan = $query->orderByDesc('tanggal_pekerjaan')->orderByDesc('id_pekerjaan')
-            ->paginate(5)->withQueryString();
+            ->get();
         $pelanggan = Pelanggan::query()
             ->orderBy('nama_pelanggan')
             ->get(['id_pelanggan', 'nama_pelanggan', 'no_telp', 'alamat']);

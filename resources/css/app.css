@@ -269,6 +269,9 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .transaction-field input[readonly] { background: #f4f7fb; color: #687991; }
 .transaction-filter-actions { display: flex; gap: 7px; }
 .transaction-table-wrap { width: 100%; overflow-x: auto; }
+.transaction-work-table-wrap { max-height: 520px; overflow: auto; }
+.transaction-work-table-wrap .transaction-work-table thead th { position: sticky; top: 0; z-index: 2; }
+.work-total-count { margin-left: 4px; color: #2d68dc; font-size: 10px; font-weight: 700; }
 .transaction-table { width: 100%; border-collapse: collapse; font-size: 9px; text-align: left; }
 .transaction-table th { padding: 12px 11px; background: #f8faff; color: #73829a; font-size: 8px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .transaction-table td { padding: 13px 11px; border-top: 1px solid #edf1f6; color: #4d5d75; vertical-align: middle; }
@@ -582,12 +585,62 @@ body.modal-open { overflow: hidden; }
 .funding-accounting-note strong { font-size: 11px; }
 .funding-accounting-note p { margin: 5px 0 0; font-size: 10px; line-height: 1.5; }
 .funding-proof-field { margin-top: 20px; }
+.history-filter-card { padding: 14px; }
+.history-filters { display: grid; grid-template-columns: minmax(200px, 2.4fr) repeat(3, minmax(130px, 1fr)) minmax(220px, 1.2fr) auto; align-items: center; gap: 9px; }
+.history-filters > select, .history-search, .history-date-filter { min-width: 0; min-height: 42px; border: 1px solid #dfe6ef; border-radius: 8px; background: #fff; color: #53637c; }
+.history-filters > select { padding: 8px 11px; font: inherit; font-size: 11px; }
+.history-search { display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+.history-search svg { width: 19px; height: 19px; flex: 0 0 auto; stroke: #8998ae; stroke-width: 1.8; }
+.history-search input, .history-date-filter input { width: 100%; min-width: 0; border: 0; outline: 0; color: #53637c; font: inherit; font-size: 11px; background: transparent; }
+.history-search input::placeholder { color: #9aa6b8; }
+.history-date-filter { display: flex; align-items: center; gap: 6px; padding: 0 10px; }
+.history-date-filter > span { flex: 0 0 auto; color: #7e8da3; font-size: 13px; }
+.history-filter-submit { min-height: 40px; padding: 0 13px; }
+.history-table-card { overflow: hidden; }
+.history-table-wrap { overflow: auto; }
+.history-table { min-width: 1120px; }
+.history-table th, .history-table td { padding: 16px 12px; white-space: nowrap; }
+.history-table th { height: 42px; background: #f8faff; }
+.history-reference, .history-detail-link { color: #2866df; }
+.history-type { display: inline-flex; padding: 6px 10px; border-radius: 20px; background: #edf2fa; color: #53637c; font-size: 10px; font-weight: 700; }
+.history-type--pemasukan { background: #e8f7ef; color: #13945a; }
+.history-type--pengeluaran { background: #fff0f0; color: #e14c4c; }
+.history-type--modal { background: #eaf0ff; color: #2866df; }
+.history-type--pinjaman { background: #fff4e8; color: #ca7414; }
+.history-amount { font-weight: 700; }
+.history-amount--in { color: #13945a !important; }
+.history-amount--out { color: #e14c4c !important; }
+.history-detail-link { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; text-decoration: none; }
+.history-pagination { border-top: 1px solid #edf1f6; }
+.history-detail-modal { width: min(100%, 620px); }
+.history-detail-modal .transaction-modal-close { color: #65748b; text-decoration: none; }
+.history-detail-summary { display: grid; justify-items: center; gap: 7px; padding: 24px 20px; border-bottom: 1px solid #edf1f6; text-align: center; }
+.history-detail-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; font-size: 20px; }
+.history-detail-icon--in { background: #e8f7ef; color: #13945a; }
+.history-detail-icon--out { background: #fff0f0; color: #e14c4c; }
+.history-detail-summary > strong { color: #273750; font-size: 13px; }
+.history-detail-summary > small { color: #8795aa; font-size: 10px; }
+.history-detail-summary > b { margin-top: 4px; font-size: 19px; }
+.history-detail-body { padding: 16px 22px; }
+.history-detail-body dl { display: grid; gap: 13px; margin: 0; }
+.history-detail-body dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 10px; }
+.history-detail-body dt { color: #8795aa; }
+.history-detail-body dd { margin: 0; color: #273750; font-weight: 600; text-align: right; }
+.history-detail-body a { color: #2866df; text-decoration: none; }
+.history-detail-body h3 { margin: 20px 0 9px; color: #273750; font-size: 11px; }
+.history-journal-table-wrap { overflow-x: auto; }
+.history-journal-table { min-width: 440px; }
+.history-journal-table th, .history-journal-table td { padding: 9px; white-space: nowrap; }
+.history-detail-modal .transaction-modal-footer { justify-content: flex-end; }
 @media (max-width: 760px) {
     .expense-card { padding: 16px; }
     .expense-fields, .expense-journal-lines { grid-template-columns: 1fr; }
     .expense-proof-field { grid-column: auto; }
     .expense-account-preview { align-items: flex-start; flex-direction: column; gap: 5px; }
     .expense-account-preview > small { margin-left: 0; }
+    .history-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .history-search, .history-date-filter { grid-column: 1 / -1; }
+    .history-filter-submit { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
     .payment-fields--three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
