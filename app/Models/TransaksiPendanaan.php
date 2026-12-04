@@ -3,8 +3,33 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class TransaksiPendanaan extends Model
 {
     protected $table = 'transaksi_pendanaan';
+
+    protected $primaryKey = 'id_transaksi_pendanaan';
+
+    protected $fillable = [
+        'tanggal_transaksi',
+        'jenis_transaksi',
+        'nominal_transaksi',
+        'kode_akun_kas_bank',
+        'keterangan',
+        'bukti_transaksi',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_transaksi' => 'date',
+            'nominal_transaksi' => 'decimal:2',
+        ];
+    }
+
+    public function jurnal(): HasOne
+    {
+        return $this->hasOne(JurnalUmum::class, 'id_transaksi_pendanaan', 'id_transaksi_pendanaan');
+    }
 }

@@ -13,35 +13,39 @@
         <span class="transaction-tab is-active" aria-current="page">Modal &amp; Pinjaman</span>
     </nav>
 
+    @if (session('success'))<div class="transaction-alert transaction-alert--success" role="status">{{ session('success') }}</div>@endif
+    @if ($errors->any())<div class="transaction-alert transaction-alert--error" role="alert"><strong>Periksa kembali data transaksi.</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+
     <section class="transaction-card payment-card expense-card" aria-labelledby="funding-heading">
         <header class="payment-section-heading">
             <span class="payment-step" aria-hidden="true">⌂</span>
             <div><h2 id="funding-heading">Modal &amp; Pinjaman</h2><p>Catat transaksi pendanaan usaha</p></div>
         </header>
 
-        <form data-funding-form>
+        <form data-funding-form action="{{ route('admin.pendanaan.store') }}" method="POST" enctype="multipart/form-data">
+            @csrf
             <div class="payment-fields payment-fields--three expense-fields">
                 <label class="transaction-field">Tanggal Transaksi
-                    <input type="date" name="tanggal_transaksi" required>
+                    <input type="date" name="tanggal_transaksi" value="{{ old('tanggal_transaksi') }}" required>
                 </label>
                 <label class="transaction-field">Jenis Transaksi
                     <select name="jenis_transaksi" data-funding-type required>
                         @foreach ($jenisTransaksi as $jenis)
-                            <option value="{{ $jenis['kode'] }}" data-name="{{ $jenis['akun'] }}">{{ $jenis['kode'] }} — {{ $jenis['nama'] }}</option>
+                            <option value="{{ $jenis['value'] }}" data-code="{{ $jenis['kode'] }}" data-name="{{ $jenis['akun'] }}" @selected(old('jenis_transaksi', 'Tambahan Modal Pemilik') === $jenis['value'])>{{ $jenis['label'] }}</option>
                         @endforeach
                     </select>
                 </label>
                 <label class="transaction-field">Nominal Transaksi
-                    <span class="payment-currency-input"><span aria-hidden="true">Rp</span><input type="text" name="nominal_transaksi" inputmode="numeric" placeholder="0" autocomplete="off" required data-funding-amount></span>
+                    <span class="payment-currency-input"><span aria-hidden="true">Rp</span><input type="text" name="nominal_transaksi" inputmode="numeric" pattern="[0-9.]+" value="{{ old('nominal_transaksi') }}" placeholder="0" autocomplete="off" required data-funding-amount></span>
                 </label>
                 <label class="transaction-field">Sumber Dana
-                    <select name="kode_akun_sumber" data-funding-source required>
-                        <option value="101" data-name="Kas Tunai">Kas Tunai (101)</option>
-                        <option value="102" data-name="Bank Operasional">Bank Operasional (102)</option>
+                    <select name="kode_akun_kas_bank" data-funding-source required>
+                        <option value="101" data-name="Kas Tunai" @selected(old('kode_akun_kas_bank', '101') === '101')>Kas Tunai (101)</option>
+                        <option value="102" data-name="Bank Operasional" @selected(old('kode_akun_kas_bank') === '102')>Bank Operasional (102)</option>
                     </select>
                 </label>
                 <label class="transaction-field">Keterangan
-                    <input type="text" name="keterangan" maxlength="1000" placeholder="Tambahkan rincian transaksi">
+                    <input type="text" name="keterangan" maxlength="1000" value="{{ old('keterangan') }}" placeholder="Tambahkan rincian transaksi">
                 </label>
             </div>
 
@@ -69,10 +73,9 @@
                 </div>
             </div>
 
-            <p class="expense-frontend-note">Formulir ini merupakan tampilan frontend. Penyimpanan transaksi belum diaktifkan.</p>
             <div class="payment-actions">
                 <a class="button button-quiet" href="{{ route('admin.pekerjaan.index') }}">Batal</a>
-                <button class="button button-primary" type="button" disabled>Simpan Transaksi</button>
+                <button class="button button-primary" type="submit">Simpan Transaksi</button>
             </div>
         </form>
     </section>

@@ -56,10 +56,10 @@
             </div>
         </div>
 
-        <div class="transaction-table-wrap">
+        <div class="transaction-table-wrap transaction-work-table-wrap">
             <table class="transaction-table transaction-work-table">
                 <thead><tr>
-                    <th>ID Pekerjaan</th><th>Tanggal</th><th>Pelanggan</th><th>Nilai Jasa</th><th>Status</th><th>Aksi</th>
+                    <th>ID Pekerjaan <span class="work-total-count">({{ $pekerjaan->count() }})</span></th><th>Tanggal</th><th>Pelanggan</th><th>Nilai Jasa</th><th>Status</th><th>Aksi</th>
                 </tr></thead>
                 <tbody>
                     @forelse ($pekerjaan as $item)
@@ -106,10 +106,6 @@
             </table>
         </div>
 
-        <div class="transaction-pagination">
-            <span>Menampilkan {{ $pekerjaan->firstItem() ?? 0 }}–{{ $pekerjaan->lastItem() ?? 0 }} dari {{ $pekerjaan->total() }} pekerjaan</span>
-            {{ $pekerjaan->links() }}
-        </div>
     </section>
 
     <div class="transaction-modal-backdrop" id="work-create-modal" data-modal hidden @if ($errors->hasAny(['pelanggan_id', 'nama_pelanggan', 'no_telp', 'alamat_pelanggan', 'tanggal_pekerjaan', 'alamat_lokasi_pekerjaan', 'nilai_jasa', 'keterangan'])) data-open-on-load="true" @endif>

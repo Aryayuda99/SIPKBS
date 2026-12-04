@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\PembayaranController;
 use App\Http\Controllers\Admin\PendanaanController;
 use App\Http\Controllers\Admin\PengeluaranController;
 use App\Http\Controllers\Admin\PekerjaanController;
+use App\Http\Controllers\Admin\RiwayatTransaksiController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,10 @@ Route::middleware('auth')
         Route::post('pembayaran', [PembayaranController::class, 'store'])->name('pembayaran.store');
 
         Route::get('pengeluaran', [PengeluaranController::class, 'index'])->name('pengeluaran.index');
+        Route::post('pengeluaran', [PengeluaranController::class, 'store'])->name('pengeluaran.store');
         Route::get('pendanaan', [PendanaanController::class, 'index'])->name('pendanaan.index');
+        Route::post('pendanaan', [PendanaanController::class, 'store'])->name('pendanaan.store');
+        Route::get('riwayat-transaksi', [RiwayatTransaksiController::class, 'index'])->name('riwayat.index');
+        Route::get('riwayat-transaksi/{source}/{id}/bukti', [RiwayatTransaksiController::class, 'proof'])->whereNumber('id')->name('riwayat.proof');
 
     });
