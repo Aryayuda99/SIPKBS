@@ -17,4 +17,9 @@ class JurnalDetail extends Model
     {
         return $this->belongsTo(Coa::class, 'id_coa', 'id_coa');
     }
+
+    public function jurnal(): BelongsTo
+    {
+        return $this->belongsTo(JurnalUmum::class, 'id_jurnal', 'id_jurnal');
+    }
 }

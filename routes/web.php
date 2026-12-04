@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\PekerjaanController;
 use App\Http\Controllers\Admin\RiwayatTransaksiController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\JurnalController;
 
 Route::get('/', [AuthController::class, 'showLogin'])->name('home');
 
@@ -18,6 +19,9 @@ Route::post('/login', [AuthController::class, 'login'])->name('login.store');
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+// Jurnal Umum
+
 
 // Grup khusus admin
 Route::middleware('auth')
@@ -43,5 +47,7 @@ Route::middleware('auth')
         Route::post('pendanaan', [PendanaanController::class, 'store'])->name('pendanaan.store');
         Route::get('riwayat-transaksi', [RiwayatTransaksiController::class, 'index'])->name('riwayat.index');
         Route::get('riwayat-transaksi/{source}/{id}/bukti', [RiwayatTransaksiController::class, 'proof'])->whereNumber('id')->name('riwayat.proof');
-
+        Route::get('jurnal-umum/export/excel', [JurnalController::class, 'exportExcel'])->name('jurnal.export.excel');
+        Route::get('jurnal-umum/export/pdf', [JurnalController::class, 'exportPdf'])->name('jurnal.export.pdf');
+        Route::get('jurnal-umum', [JurnalController::class, 'index'])->name('jurnal.index');
     });
