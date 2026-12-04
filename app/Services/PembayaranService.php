@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\BiayaOtomatisPembayaran;
+use App\Models\Pekerjaan;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
+
+class PembayaranService
+{
+    private const COSTS = [
+        'Upah Pekerja' => ['coa' => '501', 'submitted' => '501'],
+        'Pembuangan Limbah' => ['coa' => '503', 'submitted' => '503'],
+        'Uang Makan' => ['coa' => '502', 'submitted' => '502'],
+    ];
+
+    public function __construct(private readonly JurnalService $jurnalService) {}
+
+    public function store(array $data, UploadedFile $proof): void
+    {
+        $path = null;
+
+        try {
+            $path = $proof->storeAs(
+                'pembayaran/'.now()->format('Y/m'),
+                Str::uuid().'.'.$proof->extension(),
+                'public',
+            );
+            if (! $path) {
+                throw new RuntimeException('Bukti pembayaran gagal disimpan.');
+            }
+
+            DB::transaction(function () use ($data, $path): void {
+                $work = Pekerjaan::query()
+                    ->whereKey($data['pekerjaan_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if (strtolower($work->status) !== 'dipesan' || $work->pembayaran()->exists()) {
+                    throw ValidationException::withMessages([
+                        'pekerjaan_id' => 'Pekerjaan ini sudah selesai atau sudah memiliki pembayaran.',
+                    ]);
+                }
+
+                $payment = $work->pembayaran()->create([
+                    'tanggal_pembayaran' => $data['tanggal_pembayaran'],
+                    'nominal_pembayaran' => $data['nominal_pembayaran'],
+                    'metode_pembayaran' => $data['kode_akun_penerimaan'] === '101' ? 'Tunai' : 'Transfer',
+                    'kode_akun_penerimaan' => $data['kode_akun_penerimaan'],
+                    'bukti_pembayaran' => $path,
+                    'keterangan' => $data['keterangan'] ?? null,
+                ]);
+
+                $paymentJournal = $this->jurnalService->createBalancedJournal(
+                    'id_pembayaran',
+                    $payment->id_pembayaran,
+                    $data['tanggal_pembayaran'],
+                    'Penerimaan pembayaran pekerjaan '.$work->kode_pekerjaan,
+                    [
+                        ['coa' => $data['kode_akun_penerimaan'], 'debit' => $data['nominal_pembayaran'], 'credit' => 0],
+                        ['coa' => '401', 'debit' => 0, 'credit' => $data['nominal_pembayaran']],
+                    ],
+                );
+
+                foreach (self::COSTS as $name => $definition) {
+                    $submitted = $data['biaya'][$definition['submitted']];
+                    $cost = $payment->biayaOtomatis()->create([
+                        'jenis_biaya' => $name,
+                        'nominal_biaya' => $submitted['nominal'],
+                        'kode_akun_pengeluaran' => $submitted['akun'],
+                    ]);
+
+                    if ((float) $submitted['nominal'] > 0) {
+                        $this->jurnalService->createBalancedJournal(
+                            'id_biaya_otomatis',
+                            $cost->id_biaya_otomatis,
+                            $data['tanggal_pembayaran'],
+                            'Biaya otomatis '.$name.' pekerjaan '.$work->kode_pekerjaan,
+                            [
+                                ['coa' => $definition['coa'], 'debit' => $submitted['nominal'], 'credit' => 0],
+                                ['coa' => $submitted['akun'], 'debit' => 0, 'credit' => $submitted['nominal']],
+                            ],
+                        );
+                    }
+                }
+
+                $debitCents = (int) round((float) $paymentJournal->details()->sum('nominal_debit') * 100);
+                $creditCents = (int) round((float) $paymentJournal->details()->sum('nominal_kredit') * 100);
+                if ($debitCents !== $creditCents) {
+                    throw new RuntimeException('Jurnal penerimaan tidak seimbang.');
+                }
+
+                $work->update(['status' => 'Selesai']);
+            }, attempts: 3);
+        } catch (Throwable $exception) {
+            if ($path !== null) {
+                Storage::disk('public')->delete($path);
+            }
+
+            throw $exception;
+        }
+    }
+
+}
