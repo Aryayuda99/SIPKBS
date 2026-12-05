@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\RiwayatTransaksiController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\JurnalController;
+use App\Http\Controllers\Admin\LaporanController;
 
 Route::get('/', [AuthController::class, 'showLogin'])->name('home');
 
@@ -50,4 +51,8 @@ Route::middleware('auth')
         Route::get('jurnal-umum/export/excel', [JurnalController::class, 'exportExcel'])->name('jurnal.export.excel');
         Route::get('jurnal-umum/export/pdf', [JurnalController::class, 'exportPdf'])->name('jurnal.export.pdf');
         Route::get('jurnal-umum', [JurnalController::class, 'index'])->name('jurnal.index');
+
+        Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('laporan/export/excel', [LaporanController::class, 'exportExcel'])->name('laporan.export.excel');
+        Route::get('laporan/export/pdf', [LaporanController::class, 'exportPdf'])->name('laporan.export.pdf');
     });

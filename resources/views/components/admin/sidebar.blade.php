@@ -10,7 +10,7 @@
         <a class="{{ request()->routeIs('admin.pekerjaan.*', 'admin.pembayaran.*', 'admin.pengeluaran.*', 'admin.pendanaan.*') ? 'is-active' : '' }}" href="{{ route('admin.pekerjaan.index') }}"><span class="nav-icon">⌁</span>Pencatatan Transaksi</a>
         <a class="{{ request()->routeIs('admin.riwayat.*') ? 'is-active' : '' }}" href="{{ route('admin.riwayat.index') }}"><span class="nav-icon">◷</span>Riwayat Transaksi</a>
         <a class="{{ request()->routeIs('admin.jurnal.*') ? 'is-active' : '' }}"href="{{ route('admin.jurnal.index') }}"><span class="nav-icon">▤</span>Jurnal Umum</a>
-        <a href="#"><span class="nav-icon">⌁</span>Laporan Keuangan</a>
+        <a class="{{ request()->routeIs('admin.laporan.*') ? 'is-active' : '' }}"href="{{ route('admin.laporan.index') }}"><span class="nav-icon">⌁</span>Laporan Keuangan</a>
         <a href="#"><span class="nav-icon">⚙</span>Pengaturan</a>
     </nav>
 
