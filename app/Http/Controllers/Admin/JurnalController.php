@@ -139,7 +139,7 @@ class JurnalController extends Controller
 
     private function parseReference(string $search): ?array
     {
-        if (! preg_match('/^TRX-(\d{6})-([PCEF])(\d+)$/i', $search, $matches)) {
+        if (! preg_match('/^TRX-(\d{6})-([PCEFT])(\d+)$/i', $search, $matches)) {
             return null;
         }
 
@@ -160,6 +160,7 @@ class JurnalController extends Controller
                 'C' => 'id_biaya_otomatis',
                 'E' => 'id_pengeluaran',
                 'F' => 'id_transaksi_pendanaan',
+                'T' => 'id_transfer_kas_bank',
             },
             'id' => (int) $matches[3],
         ];
@@ -174,6 +175,7 @@ class JurnalController extends Controller
                 (bool) $journal?->id_biaya_otomatis => ['C', $journal->id_biaya_otomatis],
                 (bool) $journal?->id_pengeluaran => ['E', $journal->id_pengeluaran],
                 (bool) $journal?->id_transaksi_pendanaan => ['F', $journal->id_transaksi_pendanaan],
+                (bool) $journal?->id_transfer_kas_bank => ['T', $journal->id_transfer_kas_bank],
                 default => null,
             };
             $date = CarbonImmutable::parse($journal?->tanggal_jurnal);

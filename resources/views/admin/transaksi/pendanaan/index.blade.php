@@ -11,6 +11,7 @@
         <a class="transaction-tab" href="{{ route('admin.pembayaran.index') }}">Pembayaran</a>
         <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}">Pengeluaran</a>
         <span class="transaction-tab is-active" aria-current="page">Modal &amp; Pinjaman</span>
+        <a class="transaction-tab" href="{{ route('admin.transfer-kas-bank.index') }}">Transfer Antar Kas/Bank</a>
     </nav>
 
     @if (session('success'))<div class="transaction-alert transaction-alert--success" role="status">{{ session('success') }}</div>@endif

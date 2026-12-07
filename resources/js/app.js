@@ -406,6 +406,10 @@ document.addEventListener('DOMContentLoaded', () => {
             [amountField, ...getCostInputs()].forEach((field) => {
                 field.value = field.value.replace(/\./g, '');
             });
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Menyimpan pembayaran…';
+            }
         });
 
         paymentForm.querySelector('[data-cancel-payment]')?.addEventListener('click', (event) => {
@@ -480,6 +484,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (expenseAmount) expenseAmount.value = expenseAmount.value.replace(/\./g, '');
+            const submitButton = expenseForm.querySelector('button[type="submit"]');
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Menyimpan pengeluaran…';
+            }
         });
         updateExpenseJournal();
     }
@@ -538,8 +547,80 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (fundingAmount) fundingAmount.value = fundingAmount.value.replace(/\./g, '');
+            const submitButton = fundingForm.querySelector('button[type="submit"]');
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Menyimpan transaksi…';
+            }
         });
         updateFundingJournal();
+    }
+
+    const transferForm = document.querySelector('[data-transfer-form]');
+    if (transferForm) {
+        const sourceField = transferForm.querySelector('[data-transfer-source]');
+        const destinationField = transferForm.querySelector('[data-transfer-destination]');
+        const amountField = transferForm.querySelector('[data-transfer-amount]');
+        const submitButton = transferForm.querySelector('[data-transfer-submit]');
+        const amountError = transferForm.querySelector('[data-transfer-error]');
+        const sourceLabel = transferForm.querySelector('[data-transfer-source-label]');
+        const destinationLabel = transferForm.querySelector('[data-transfer-destination-label]');
+        const accountNames = { '101': 'Kas Tunai', '102': 'Bank Operasional' };
+        const balanceCents = Object.fromEntries([...document.querySelectorAll('[data-transfer-balance]')]
+            .map((card) => [card.dataset.transferBalance, Number(card.dataset.balanceCents) || 0]));
+        const numericAmount = () => Number(String(amountField?.value ?? '').replace(/\./g, '')) || 0;
+
+        const formatAmount = () => {
+            if (!amountField) return;
+
+            const caret = amountField.selectionStart ?? amountField.value.length;
+            const digitsBeforeCaret = amountField.value.slice(0, caret).replace(/\D/g, '').length;
+            const formatted = formatThousands(amountField.value.replace(/\D/g, ''));
+            amountField.value = formatted;
+            let nextCaret = 0;
+            let countedDigits = 0;
+            while (nextCaret < formatted.length && countedDigits < digitsBeforeCaret) {
+                if (/\d/.test(formatted[nextCaret])) countedDigits++;
+                nextCaret++;
+            }
+            amountField.setSelectionRange(nextCaret, nextCaret);
+        };
+
+        const updateTransferPreview = () => {
+            const source = sourceField?.value ?? '101';
+            const destination = destinationField?.value ?? '102';
+            if (source === destination && destinationField) {
+                destinationField.value = source === '101' ? '102' : '101';
+            }
+            if (sourceLabel) sourceLabel.textContent = `${source} · ${accountNames[source]}`;
+            if (destinationLabel) destinationLabel.textContent = `${destinationField?.value} · ${accountNames[destinationField?.value]}`;
+
+            const amount = numericAmount();
+            const validAmount = amount > 0 && amount * 100 <= (balanceCents[source] ?? 0);
+            amountError?.toggleAttribute('hidden', !amountField?.value || validAmount);
+            if (submitButton) submitButton.disabled = !validAmount || source === destinationField?.value;
+        };
+
+        amountField?.addEventListener('input', () => { formatAmount(); updateTransferPreview(); });
+        amountField?.addEventListener('blur', formatAmount);
+        sourceField?.addEventListener('change', updateTransferPreview);
+        destinationField?.addEventListener('change', updateTransferPreview);
+        transferForm.addEventListener('submit', (event) => {
+            updateTransferPreview();
+            if (!transferForm.checkValidity() || submitButton?.disabled) {
+                event.preventDefault();
+                transferForm.reportValidity();
+                return;
+            }
+            if (amountField) amountField.value = amountField.value.replace(/\./g, '');
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Menyimpan transfer…';
+            }
+        });
+
+        formatAmount();
+        updateTransferPreview();
     }
 });
 s

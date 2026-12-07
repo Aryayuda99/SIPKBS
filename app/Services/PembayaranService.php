@@ -29,7 +29,8 @@ class PembayaranService
     ];
 
     public function __construct(
-        private readonly JurnalService $jurnalService
+        private readonly JurnalService $jurnalService,
+        private readonly SaldoKasBankService $saldoKasBankService
     ) {}
 
     public function store(array $data, UploadedFile $proof): void
@@ -67,8 +68,31 @@ class PembayaranService
                 }
 
                 // Sumber akun yang dipilih Admin.
-                // Semua biaya otomatis wajib menggunakan akun ini.
                 $sourceAccount = $data['kode_akun_penerimaan'];
+                $costTotalsByAccount = [];
+                foreach (self::COSTS as $definition) {
+                    $submitted = $data['biaya'][$definition['submitted']];
+                    $costAccount = (string) $submitted['akun'];
+                    $costTotalsByAccount[$costAccount] = ($costTotalsByAccount[$costAccount] ?? 0)
+                        + SaldoKasBankService::toCents($submitted['nominal']);
+                }
+
+                $accountCodes = array_values(array_unique([$sourceAccount, ...array_keys($costTotalsByAccount)]));
+                $balances = $this->saldoKasBankService->lockBalances($accountCodes);
+                $paymentCents = SaldoKasBankService::toCents($data['nominal_pembayaran']);
+                foreach ($costTotalsByAccount as $costAccount => $costCents) {
+                    if ($costCents === 0) {
+                        continue;
+                    }
+
+                    $this->saldoKasBankService->assertSufficient(
+                        $balances,
+                        $costAccount,
+                        $costCents,
+                        $costAccount === $sourceAccount ? $paymentCents : 0,
+                        'biaya'
+                    );
+                }
 
                 // Simpan pembayaran.
                 $payment = $work->pembayaran()->create([
@@ -109,9 +133,7 @@ class PembayaranService
                         'jenis_biaya' => $name,
                         'nominal_biaya' => $nominal,
 
-                        // Semua biaya memakai sumber penerimaan
-                        // yang sama dengan pembayaran.
-                        'kode_akun_pengeluaran' => $sourceAccount,
+                        'kode_akun_pengeluaran' => $submitted['akun'],
                     ]);
 
                     if ((float) $nominal <= 0) {
@@ -128,7 +150,7 @@ class PembayaranService
 
                     // Kredit kas/bank untuk pembayaran biaya.
                     $journalLines[] = [
-                        'coa' => $sourceAccount,
+                        'coa' => $submitted['akun'],
                         'debit' => 0,
                         'credit' => $nominal,
                         'keterangan' => 'Pengeluaran ' . $name,

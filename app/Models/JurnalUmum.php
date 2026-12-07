@@ -12,7 +12,7 @@ class JurnalUmum extends Model
 
     protected $primaryKey = 'id_jurnal';
 
-    protected $fillable = ['nomor_jurnal', 'tanggal_jurnal', 'keterangan', 'id_pembayaran', 'id_biaya_otomatis', 'id_pengeluaran', 'id_transaksi_pendanaan'];
+    protected $fillable = ['nomor_jurnal', 'tanggal_jurnal', 'keterangan', 'id_pembayaran', 'id_biaya_otomatis', 'id_pengeluaran', 'id_transaksi_pendanaan', 'id_transfer_kas_bank'];
 
     public function details(): HasMany
     {
@@ -37,5 +37,10 @@ class JurnalUmum extends Model
     public function transaksiPendanaan(): BelongsTo
     {
         return $this->belongsTo(TransaksiPendanaan::class, 'id_transaksi_pendanaan', 'id_transaksi_pendanaan');
+    }
+
+    public function transferKasBank(): BelongsTo
+    {
+        return $this->belongsTo(TransferKasBank::class, 'id_transfer_kas_bank', 'id_transfer_kas_bank');
     }
 }

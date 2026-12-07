@@ -15,6 +15,8 @@
             <select name="akun" aria-label="Filter kategori akun">
                 <option value="">Semua Kategori</option>
                 @foreach ([
+                    '101' => 'Kas Tunai',
+                    '102' => 'Bank Operasional',
                     '401' => 'Pendapatan Jasa',
                     '501' => 'Beban Upah Pekerja',
                     '502' => 'Beban Uang Makan',
@@ -31,7 +33,7 @@
             </select>
             <select name="jenis" aria-label="Filter jenis transaksi">
                 <option value="">Semua Jenis</option>
-                @foreach (['Pemasukan', 'Pengeluaran', 'Modal', 'Pinjaman'] as $type)
+                @foreach (['Pemasukan', 'Pengeluaran', 'Modal', 'Pinjaman', 'Transfer'] as $type)
                     <option value="{{ $type }}" @selected(request('jenis') === $type)>{{ $type }}</option>
                 @endforeach
             </select>
@@ -103,6 +105,9 @@
                         <div><dt>Kategori Akun</dt><dd>{{ $detail->kategori_akun }}</dd></div>
                         <div><dt>Akun COA</dt><dd>{{ $detail->kode_coa }} — {{ $detail->nama_akun }}</dd></div>
                         <div><dt>Sumber Dana</dt><dd>{{ $detail->kode_sumber }} — {{ $detail->sumber_dana }}</dd></div>
+                        @if ($detail->jenis === 'Transfer')
+                            <div><dt>Akun Tujuan</dt><dd>{{ $detail->kode_tujuan }} — {{ $detail->akun_tujuan }}</dd></div>
+                        @endif
                         <div><dt>Bukti Transaksi</dt><dd>
                             @if ($detail->bukti)
                                 <a href="{{ route('admin.riwayat.proof', ['source' => $detail->sourceType, 'id' => $detail->sourceId]) }}" target="_blank" rel="noopener">Lihat bukti transaksi</a>
