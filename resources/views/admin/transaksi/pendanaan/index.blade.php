@@ -41,8 +41,9 @@
                 </label>
                 <label class="transaction-field">Sumber Dana
                     <select name="kode_akun_kas_bank" data-funding-source required>
-                        <option value="101" data-name="Kas Tunai" @selected(old('kode_akun_kas_bank', '101') === '101')>Kas Tunai (101)</option>
-                        <option value="102" data-name="Bank Operasional" @selected(old('kode_akun_kas_bank') === '102')>Bank Operasional (102)</option>
+                        @foreach ($akunKasBank as $akun)
+                            <option value="{{ $akun->kode_coa }}" data-name="{{ $akun->nama_akun }}" @selected(old('kode_akun_kas_bank', '101') === $akun->kode_coa)>{{ $akun->nama_akun }} ({{ $akun->kode_coa }})</option>
+                        @endforeach
                     </select>
                 </label>
                 <label class="transaction-field">Keterangan

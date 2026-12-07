@@ -40,6 +40,49 @@ document.addEventListener('DOMContentLoaded', () => {
         input.addEventListener('change', () => input.form?.requestSubmit());
     });
 
+    const profileForm = document.querySelector('[data-settings-profile-form]');
+    if (profileForm) {
+        const nameField = profileForm.querySelector('[data-profile-name]');
+        const editButton = profileForm.querySelector('[data-profile-edit]');
+        const saveButton = profileForm.querySelector('[data-profile-save]');
+        const cancelButton = profileForm.querySelector('[data-profile-cancel]');
+        const setEditing = (editing) => {
+            if (!nameField) return;
+            nameField.readOnly = !editing;
+            editButton.hidden = editing;
+            saveButton.hidden = !editing;
+            cancelButton.hidden = !editing;
+            if (editing) nameField.focus();
+        };
+
+        editButton?.addEventListener('click', () => setEditing(true));
+        cancelButton?.addEventListener('click', () => {
+            if (nameField) nameField.value = profileForm.dataset.originalName ?? '';
+            setEditing(false);
+        });
+    }
+
+    const costForm = document.querySelector('[data-settings-cost-form]');
+    if (costForm) {
+        const fields = [...costForm.querySelectorAll('[data-settings-cost-field]')];
+        const editButton = costForm.querySelector('[data-cost-edit]');
+        const saveButton = costForm.querySelector('[data-cost-save]');
+        const cancelButton = costForm.querySelector('[data-cost-cancel]');
+        const setEditing = (editing) => {
+            fields.forEach((field) => { field.readOnly = !editing; });
+            editButton.hidden = editing;
+            saveButton.hidden = !editing;
+            cancelButton.hidden = !editing;
+            if (editing) fields[0]?.focus();
+        };
+
+        editButton?.addEventListener('click', () => setEditing(true));
+        cancelButton?.addEventListener('click', () => {
+            fields.forEach((field) => { field.value = field.dataset.originalValue ?? ''; });
+            setEditing(false);
+        });
+    }
+
     const modals = [...document.querySelectorAll('[data-modal]')];
     let activeModal = null;
     let previousFocus = null;
@@ -343,28 +386,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const wageField = paymentForm.querySelector('[data-cost-amount="wage"]');
             const disposalField = paymentForm.querySelector('[data-cost-amount="disposal"]');
             const mealField = paymentForm.querySelector('[data-cost-amount="meal"]');
-            if (event.isTrusted) {
-                if (wageField) wageField.value = wageField.dataset.wageType === 'Persentase'
-                    ? Math.round(serviceValue * Number(wageField.dataset.defaultValue || 0) / 100)
-                    : Math.round(Number(wageField.dataset.defaultValue || 0));
-                if (disposalField) disposalField.value = serviceValue ? Math.round(Number(disposalField.dataset.defaultValue) || 0) : 0;
-                if (mealField) mealField.value = serviceValue ? Math.round(Number(mealField.dataset.defaultValue) || 0) : 0;
-                [wageField, disposalField, mealField, amountField].forEach((field) => formatCurrencyInput(field));
-            }
+            if (wageField) wageField.value = wageField.dataset.wageType === 'Persentase'
+                ? Math.round(serviceValue * Number(wageField.dataset.defaultValue || 0) / 100)
+                : Math.round(Number(wageField.dataset.defaultValue || 0));
+            if (disposalField) disposalField.value = serviceValue ? Math.round(Number(disposalField.dataset.defaultValue) || 0) : 0;
+            if (mealField) mealField.value = serviceValue ? Math.round(Number(mealField.dataset.defaultValue) || 0) : 0;
+            [wageField, disposalField, mealField, amountField].forEach((field) => formatCurrencyInput(field));
             updatePaymentSummary();
             validatePayment();
         });
-
-        const syncWageToPayment = () => {
-            const wageField = paymentForm.querySelector('[data-cost-amount="wage"]');
-            if (wageField?.dataset.wageType === 'Persentase') {
-                const percentage = Number(wageField.dataset.defaultValue || 0);
-                wageField.value = String(Math.round(numericAmount(amountField) * percentage / 100));
-                formatCurrencyInput(wageField);
-            }
-        };
-
-        amountField?.addEventListener('input', syncWageToPayment);
+        if (workSelect?.value) {
+            workSelect.dispatchEvent(new Event('change'));
+        }
 
         paymentForm.addEventListener('input', () => {
             updatePaymentSummary();
@@ -623,4 +656,3 @@ document.addEventListener('DOMContentLoaded', () => {
         updateTransferPreview();
     }
 });
-s

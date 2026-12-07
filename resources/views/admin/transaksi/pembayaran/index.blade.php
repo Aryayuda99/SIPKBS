@@ -59,7 +59,7 @@
                     @error('nominal_pembayaran')<small class="transaction-field-error">{{ $message }}</small>@enderror
                 </label>
                 <label class="transaction-field">Sumber Penerimaan
-                    <select name="kode_akun_penerimaan" id="payment-source" required><option value="">Pilih sumber penerimaan</option><option value="101" @selected(old('kode_akun_penerimaan') === '101')>Kas Tunai (101)</option><option value="102" @selected(old('kode_akun_penerimaan') === '102')>Bank Operasional (102)</option></select>
+                    <select name="kode_akun_penerimaan" id="payment-source" required><option value="">Pilih sumber penerimaan</option>@foreach ($akunKasBank as $akun)<option value="{{ $akun->kode_coa }}" @selected(old('kode_akun_penerimaan') === $akun->kode_coa)>{{ $akun->nama_akun }} ({{ $akun->kode_coa }})</option>@endforeach</select>
                     @error('kode_akun_penerimaan')<small class="transaction-field-error">{{ $message }}</small>@enderror
                 </label>
                 <label class="transaction-field payment-field--wide">Keterangan<input type="text" name="keterangan" value="{{ old('keterangan') }}" maxlength="255" placeholder="Keterangan tambahan (opsional)">@error('keterangan')<small class="transaction-field-error">{{ $message }}</small>@enderror</label>
@@ -86,13 +86,13 @@
                 @foreach ([['501', 'Beban Upah Pekerja', 'wage'], ['503', 'Beban Pembuangan Limbah', 'disposal'], ['502', 'Beban Uang Makan', 'meal']] as [$code, $name, $key])
                     <div class="payment-cost-row" data-cost-row="{{ $key }}">
                         <div class="payment-cost-name"><span class="payment-coa">{{ $code }}</span><span><strong>{{ $name }}</strong><small>{{ $biayaDefaultLabel[$code] }}</small></span></div>
-                        <label class="transaction-field">Nominal Biaya<span class="payment-currency-input"><span aria-hidden="true">Rp</span><input type="text" inputmode="numeric" name="biaya[{{ $code }}][nominal]" value="{{ number_format((float) old('biaya.'.$code.'.nominal', $code === '501' ? 0 : $biayaDefault[$code]), 0, '', '') }}" data-cost-amount="{{ $key }}" data-default-value="{{ $biayaDefault[$code] }}" @if ($code === '501') data-wage-type="{{ $biayaDefault['501_jenis'] }}" @endif required autocomplete="off"></span></label>
-                        <label class="transaction-field">Sumber Dana<select name="biaya[{{ $code }}][akun]" data-cost-source required><option value="101" @selected(old('biaya.'.$code.'.akun', '101') === '101')>Kas Tunai (101)</option><option value="102" @selected(old('biaya.'.$code.'.akun') === '102')>Bank Operasional (102)</option></select>@error('biaya.'.$code.'.akun')<small class="transaction-field-error">{{ $message }}</small>@enderror</label>
+                        <label class="transaction-field">Nominal Biaya<span class="payment-currency-input"><span aria-hidden="true">Rp</span><input type="text" inputmode="numeric" name="biaya[{{ $code }}][nominal]" value="{{ $code === '501' ? '' : (float) $biayaDefault[$code] }}" data-cost-amount="{{ $key }}" data-default-value="{{ $biayaDefault[$code] }}" @if ($code === '501') data-wage-type="{{ $biayaDefault['501_jenis'] }}" @endif readonly required autocomplete="off"></span></label>
+                        <label class="transaction-field">Sumber Dana<select name="biaya[{{ $code }}][akun]" data-cost-source required>@foreach ($akunKasBank as $akun)<option value="{{ $akun->kode_coa }}" @selected(old('biaya.'.$code.'.akun', '101') === $akun->kode_coa)>{{ $akun->nama_akun }} ({{ $akun->kode_coa }})</option>@endforeach</select>@error('biaya.'.$code.'.akun')<small class="transaction-field-error">{{ $message }}</small>@enderror</label>
                     </div>
                 @endforeach
             </div>
             <div class="payment-totals"><div><small>Total Biaya Otomatis</small><strong data-total-cost>Rp0</strong></div><div><small>Hasil Bersih Pekerjaan</small><strong class="payment-net" data-net-value>Rp0</strong></div></div>
-            <p class="payment-cost-note">BBM dicatat terpisah melalui tab Pengeluaran. Perubahan biaya berlaku untuk pekerjaan ini saja.</p>
+            <p class="payment-cost-note">Nominal dihitung di server dari aturan terbaru dan nilai jasa. BBM dicatat terpisah melalui tab Pengeluaran.</p>
         </section>
 
         <section class="transaction-card payment-card payment-journal" aria-labelledby="payment-journal-heading">

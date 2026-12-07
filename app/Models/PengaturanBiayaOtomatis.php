@@ -10,5 +10,16 @@ class PengaturanBiayaOtomatis extends Model
 
     protected $primaryKey = 'id_pengaturan';
 
-    protected $fillable = ['jenis_biaya', 'jenis_perhitungan', 'nilai'];
+    protected $fillable = [
+        'jenis_biaya',
+        'jenis_perhitungan',
+        'nilai',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'nilai' => 'decimal:2',
+        ];
+    }
 }

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\JurnalController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\TransferKasBankController;
+use App\Http\Controllers\Admin\PengaturanController;
 
 Route::get('/', [AuthController::class, 'showLogin'])->name('home');
 
@@ -58,4 +59,12 @@ Route::middleware('auth')
         Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
         Route::get('laporan/export/excel', [LaporanController::class, 'exportExcel'])->name('laporan.export.excel');
         Route::get('laporan/export/pdf', [LaporanController::class, 'exportPdf'])->name('laporan.export.pdf');
+
+        // Pengaturan
+        Route::get('pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
+        Route::put('pengaturan/akun', [PengaturanController::class, 'updateProfile'])->name('pengaturan.akun.update');
+        Route::post('pengaturan/coa', [PengaturanController::class, 'storeCoa'])->name('pengaturan.coa.store');
+        Route::patch('pengaturan/coa/{coa}/toggle', [PengaturanController::class, 'toggleCoa'])->name('pengaturan.coa.toggle');
+        Route::delete('pengaturan/coa/{coa}', [PengaturanController::class, 'destroyCoa'])->name('pengaturan.coa.destroy');
+        Route::put('pengaturan/biaya', [PengaturanController::class, 'updateBiaya'])->name('pengaturan.biaya.update');
     });

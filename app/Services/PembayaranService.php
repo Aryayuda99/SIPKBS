@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Coa;
 use App\Models\Pekerjaan;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -28,9 +29,12 @@ class PembayaranService
         ],
     ];
 
+    private const ALLOWED_SOURCE_ACCOUNTS = ['101', '102'];
+
     public function __construct(
         private readonly JurnalService $jurnalService,
-        private readonly SaldoKasBankService $saldoKasBankService
+        private readonly SaldoKasBankService $saldoKasBankService,
+        private readonly BiayaOtomatisService $biayaOtomatisService
     ) {}
 
     public function store(array $data, UploadedFile $proof): void
@@ -52,6 +56,9 @@ class PembayaranService
 
             DB::transaction(function () use ($data, $path): void {
 
+                /*
+                 * 1. Kunci pekerjaan dan periksa statusnya.
+                 */
                 $work = Pekerjaan::query()
                     ->whereKey($data['pekerjaan_id'])
                     ->lockForUpdate()
@@ -67,21 +74,85 @@ class PembayaranService
                     ]);
                 }
 
-                // Sumber akun yang dipilih Admin.
-                $sourceAccount = $data['kode_akun_penerimaan'];
-                $costTotalsByAccount = [];
-                foreach (self::COSTS as $definition) {
-                    $submitted = $data['biaya'][$definition['submitted']];
-                    $costAccount = (string) $submitted['akun'];
-                    $costTotalsByAccount[$costAccount] = ($costTotalsByAccount[$costAccount] ?? 0)
-                        + SaldoKasBankService::toCents($submitted['nominal']);
+                /*
+                 * 2. Validasi akun penerimaan.
+                 */
+                $sourceAccount = (string) $data['kode_akun_penerimaan'];
+
+                $this->assertActiveCashBankAccount(
+                    $sourceAccount,
+                    'kode_akun_penerimaan'
+                );
+
+                /*
+                 * 3. Hitung nominal biaya dari database.
+                 *
+                 * Nominal dari browser tidak digunakan.
+                 */
+                $nominalBiaya = $this->biayaOtomatisService->hitung(
+                    $work->nilai_jasa
+                );
+
+                /*
+                 * 4. Siapkan rincian biaya dan akun pengeluaran.
+                 */
+                $costs = [];
+
+                foreach (self::COSTS as $name => $definition) {
+
+                    $submitted = $data['biaya'][$definition['submitted']] ?? [];
+
+                    $costAccount = (string) ($submitted['akun'] ?? '');
+
+                    $this->assertActiveCashBankAccount(
+                        $costAccount,
+                        'biaya.' . $definition['submitted'] . '.akun'
+                    );
+
+                    $costs[$name] = [
+                        'coa' => $definition['coa'],
+                        'akun' => $costAccount,
+                        'nominal' => $nominalBiaya[$name],
+                    ];
                 }
 
-                $accountCodes = array_values(array_unique([$sourceAccount, ...array_keys($costTotalsByAccount)]));
-                $balances = $this->saldoKasBankService->lockBalances($accountCodes);
-                $paymentCents = SaldoKasBankService::toCents($data['nominal_pembayaran']);
+                /*
+                 * 5. Hitung total biaya berdasarkan hasil backend.
+                 */
+                $costTotalsByAccount = [];
+
+                foreach ($costs as $cost) {
+
+                    $costCents = SaldoKasBankService::toCents(
+                        $cost['nominal']
+                    );
+
+                    $costTotalsByAccount[$cost['akun']] =
+                        ($costTotalsByAccount[$cost['akun']] ?? 0)
+                        + $costCents;
+                }
+
+                /*
+                 * 6. Kunci saldo kas/bank.
+                 */
+                $accountCodes = array_values(array_unique([
+                    $sourceAccount,
+                    ...array_keys($costTotalsByAccount),
+                ]));
+
+                $balances = $this->saldoKasBankService
+                    ->lockBalances($accountCodes);
+
+                $paymentCents = SaldoKasBankService::toCents(
+                    $data['nominal_pembayaran']
+                );
+
+                /*
+                 * 7. Periksa kecukupan saldo.
+                 */
                 foreach ($costTotalsByAccount as $costAccount => $costCents) {
-                    if ($costCents === 0) {
+
+                    if ($costCents <= 0) {
                         continue;
                     }
 
@@ -89,12 +160,16 @@ class PembayaranService
                         $balances,
                         $costAccount,
                         $costCents,
-                        $costAccount === $sourceAccount ? $paymentCents : 0,
+                        $costAccount === $sourceAccount
+                            ? $paymentCents
+                            : 0,
                         'biaya'
                     );
                 }
 
-                // Simpan pembayaran.
+                /*
+                 * 8. Simpan pembayaran.
+                 */
                 $payment = $work->pembayaran()->create([
                     'tanggal_pembayaran' => $data['tanggal_pembayaran'],
                     'nominal_pembayaran' => $data['nominal_pembayaran'],
@@ -106,7 +181,9 @@ class PembayaranService
                     'keterangan' => $data['keterangan'] ?? null,
                 ]);
 
-                // Baris pertama: penerimaan pembayaran.
+                /*
+                 * 9. Siapkan jurnal penerimaan.
+                 */
                 $journalLines = [
                     [
                         'coa' => $sourceAccount,
@@ -122,42 +199,43 @@ class PembayaranService
                     ],
                 ];
 
-                // Simpan biaya otomatis sekaligus menyiapkan
-                // baris beban dan pengurangan kas/bank.
-                foreach (self::COSTS as $name => $definition) {
+                /*
+                 * 10. Simpan biaya otomatis dan jurnal beban.
+                 */
+                foreach ($costs as $name => $cost) {
 
-                    $submitted = $data['biaya'][$definition['submitted']];
-                    $nominal = $submitted['nominal'];
+                    $nominal = $cost['nominal'];
 
                     $payment->biayaOtomatis()->create([
                         'jenis_biaya' => $name,
                         'nominal_biaya' => $nominal,
-
-                        'kode_akun_pengeluaran' => $submitted['akun'],
+                        'kode_akun_pengeluaran' => $cost['akun'],
                     ]);
 
-                    if ((float) $nominal <= 0) {
+                    if ($nominal <= 0) {
                         continue;
                     }
 
-                    // Debit beban.
+                    // Debit akun beban.
                     $journalLines[] = [
-                        'coa' => $definition['coa'],
+                        'coa' => $cost['coa'],
                         'debit' => $nominal,
                         'credit' => 0,
                         'keterangan' => 'Beban ' . $name,
                     ];
 
-                    // Kredit kas/bank untuk pembayaran biaya.
+                    // Kredit akun kas/bank.
                     $journalLines[] = [
-                        'coa' => $submitted['akun'],
+                        'coa' => $cost['akun'],
                         'debit' => 0,
                         'credit' => $nominal,
                         'keterangan' => 'Pengeluaran ' . $name,
                     ];
                 }
 
-                // Buat SATU jurnal untuk satu pembayaran.
+                /*
+                 * 11. Buat satu jurnal untuk satu pembayaran.
+                 */
                 $this->jurnalService->createBalancedJournal(
                     'id_pembayaran',
                     $payment->id_pembayaran,
@@ -167,7 +245,9 @@ class PembayaranService
                     $journalLines,
                 );
 
-                // Tandai pekerjaan selesai setelah jurnal berhasil dibuat.
+                /*
+                 * 12. Tandai pekerjaan selesai.
+                 */
                 $work->update([
                     'status' => 'Selesai',
                 ]);
@@ -176,12 +256,37 @@ class PembayaranService
 
         } catch (Throwable $exception) {
 
-            // Hapus bukti pembayaran jika transaksi database gagal.
+            // Hapus bukti jika transaksi database gagal.
             if ($path !== null) {
                 Storage::disk('public')->delete($path);
             }
 
             throw $exception;
+        }
+    }
+
+    private function assertActiveCashBankAccount(
+        string $accountCode,
+        string $field
+    ): void {
+        $valid = in_array(
+            $accountCode,
+            self::ALLOWED_SOURCE_ACCOUNTS,
+            true
+        );
+
+        if ($valid) {
+            $valid = Coa::query()
+                ->where('kode_coa', $accountCode)
+                ->where('is_active', true)
+                ->exists();
+        }
+
+        if (! $valid) {
+            throw ValidationException::withMessages([
+                $field =>
+                    'Akun Kas Tunai atau Bank Operasional tidak valid atau tidak aktif.',
+            ]);
         }
     }
 }

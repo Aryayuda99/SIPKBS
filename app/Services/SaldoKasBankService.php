@@ -68,12 +68,15 @@ class SaldoKasBankService
             ->orderBy('kode_coa');
 
         if ($lock) {
+            $query->where('is_active', true);
             $query->lockForUpdate();
         }
 
         $accounts = $query->get(['id_coa', 'kode_coa', 'nama_akun']);
         if ($accounts->count() !== count($accountCodes)) {
-            throw new RuntimeException('Salah satu akun Kas/Bank tidak ditemukan.');
+            throw ValidationException::withMessages([
+                'akun' => 'Akun Kas/Bank yang dipilih tidak tersedia atau tidak aktif.',
+            ]);
         }
 
         $totals = DB::table('jurnal_detail')

@@ -11,7 +11,7 @@
         <a class="{{ request()->routeIs('admin.riwayat.*') ? 'is-active' : '' }}" href="{{ route('admin.riwayat.index') }}"><span class="nav-icon">◷</span>Riwayat Transaksi</a>
         <a class="{{ request()->routeIs('admin.jurnal.*') ? 'is-active' : '' }}"href="{{ route('admin.jurnal.index') }}"><span class="nav-icon">▤</span>Jurnal Umum</a>
         <a class="{{ request()->routeIs('admin.laporan.*') ? 'is-active' : '' }}"href="{{ route('admin.laporan.index') }}"><span class="nav-icon">⌁</span>Laporan Keuangan</a>
-        <a href="#"><span class="nav-icon">⚙</span>Pengaturan</a>
+        <a class="{{ request()->routeIs('admin.pengaturan.*') ? 'is-active' : '' }}" href="{{ route('admin.pengaturan.index') }}"><span class="nav-icon">⚙</span>Pengaturan</a>
     </nav>
 
     <section class="sidebar-help">

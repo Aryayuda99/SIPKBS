@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Pekerjaan;
 use App\Models\Pelanggan;
+use App\Models\PengaturanBiayaOtomatis;
 use App\Services\KeuanganService;
 use App\Services\PembayaranService;
 use App\Services\PendanaanService;
@@ -170,7 +171,23 @@ class CashBankTransferTest extends TestCase
 
     public function test_payment_cost_can_use_a_different_funded_account(): void
     {
-        $this->seedFunds('101', '200000');
+        PengaturanBiayaOtomatis::query()->create([
+            'jenis_biaya' => 'Upah Pekerja',
+            'jenis_perhitungan' => 'Persentase',
+            'nilai' => '35.00',
+        ]);
+        PengaturanBiayaOtomatis::query()->create([
+            'jenis_biaya' => 'Pembuangan Limbah',
+            'jenis_perhitungan' => 'Tetap',
+            'nilai' => '175000.00',
+        ]);
+        PengaturanBiayaOtomatis::query()->create([
+            'jenis_biaya' => 'Uang Makan',
+            'jenis_perhitungan' => 'Tetap',
+            'nilai' => '60000.00',
+        ]);
+
+        $this->seedFunds('101', '585000');
         $customer = Pelanggan::query()->create(['nama_pelanggan' => 'Pelanggan Uji']);
         $work = Pekerjaan::query()->create([
             'kode_pekerjaan' => 'PKJ-TEST-002',
@@ -194,13 +211,23 @@ class CashBankTransferTest extends TestCase
         ], UploadedFile::fake()->create('bukti.pdf', 10, 'application/pdf'));
 
         $balances = app(SaldoKasBankService::class)->getCurrentBalances(['101', '102']);
-        $this->assertSame(10000000, $balances['101']['saldo_sen']);
+        $this->assertSame(0, $balances['101']['saldo_sen']);
         $this->assertSame(100000000, $balances['102']['saldo_sen']);
-        $this->assertDatabaseHas('biaya_otomatis_pembayaran', [
-            'id_pembayaran' => $work->pembayaran->id_pembayaran,
-            'kode_akun_pengeluaran' => '101',
-            'nominal_biaya' => '100000.00',
-        ]);
+
+        $costs = $work->pembayaran->biayaOtomatis->keyBy('jenis_biaya');
+        $this->assertSame('350000.00', $costs->get('Upah Pekerja')->nominal_biaya);
+        $this->assertSame('175000.00', $costs->get('Pembuangan Limbah')->nominal_biaya);
+        $this->assertSame('60000.00', $costs->get('Uang Makan')->nominal_biaya);
+        $this->assertSame('101', $costs->get('Uang Makan')->kode_akun_pengeluaran);
+
+        $journal = $work->pembayaran->jurnal->load('details');
+        $this->assertSame(
+            (float) $journal->details->sum('nominal_debit'),
+            (float) $journal->details->sum('nominal_kredit')
+        );
+        $profitAndLoss = app(KeuanganService::class)->getLabaRugi('2026-12-01', '2026-12-31');
+        $this->assertSame(585000.0, $profitAndLoss['total_beban']);
+        $this->assertSame(415000.0, $profitAndLoss['laba_bersih']);
     }
 
     public function test_principal_repayment_cannot_exceed_loan_or_cash_balance(): void

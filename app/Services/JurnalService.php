@@ -53,9 +53,12 @@ class JurnalService
         ]);
 
         foreach ($lines as $line) {
-            $coaId = DB::table('coa')->where('kode_coa', (string) $line['coa'])->value('id_coa');
+            $coaId = DB::table('coa')
+                ->where('kode_coa', (string) $line['coa'])
+                ->where('is_active', true)
+                ->value('id_coa');
             if (! $coaId) {
-                throw new RuntimeException('COA '.$line['coa'].' tidak ditemukan.');
+                throw new RuntimeException('COA '.$line['coa'].' tidak ditemukan atau tidak aktif.');
             }
 
             $journal->details()->create([
