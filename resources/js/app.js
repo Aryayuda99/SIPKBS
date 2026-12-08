@@ -62,27 +62,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const costForm = document.querySelector('[data-settings-cost-form]');
-    if (costForm) {
-        const fields = [...costForm.querySelectorAll('[data-settings-cost-field]')];
-        const editButton = costForm.querySelector('[data-cost-edit]');
-        const saveButton = costForm.querySelector('[data-cost-save]');
-        const cancelButton = costForm.querySelector('[data-cost-cancel]');
-        const setEditing = (editing) => {
-            fields.forEach((field) => { field.readOnly = !editing; });
-            editButton.hidden = editing;
-            saveButton.hidden = !editing;
-            cancelButton.hidden = !editing;
-            if (editing) fields[0]?.focus();
-        };
-
-        editButton?.addEventListener('click', () => setEditing(true));
-        cancelButton?.addEventListener('click', () => {
-            fields.forEach((field) => { field.value = field.dataset.originalValue ?? ''; });
-            setEditing(false);
-        });
-    }
-
     const modals = [...document.querySelectorAll('[data-modal]')];
     let activeModal = null;
     let previousFocus = null;
@@ -111,9 +90,40 @@ document.addEventListener('DOMContentLoaded', () => {
         trigger.addEventListener('click', () => openModal(document.getElementById(trigger.dataset.openModal), trigger));
     });
 
+    const costModal = document.getElementById('settings-cost-modal');
+    const costTypeField = document.getElementById('settings-cost-type');
+    const costEditTypeField = document.getElementById('settings-cost-edit-type');
+    const costValueField = document.getElementById('settings-cost-value');
+    document.querySelector('[data-cost-rule-add]')?.addEventListener('click', (event) => {
+        if (costTypeField) costTypeField.value = '';
+        if (costTypeField) costTypeField.disabled = false;
+        if (costEditTypeField) costEditTypeField.disabled = true;
+        if (costValueField) costValueField.value = '';
+        const title = document.getElementById('settings-cost-modal-title');
+        if (title) title.textContent = 'Tambah Aturan Biaya';
+        openModal(costModal, event.currentTarget);
+    });
+    document.querySelectorAll('[data-cost-rule-edit]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            if (costTypeField) costTypeField.value = trigger.dataset.type ?? '';
+            if (costTypeField) costTypeField.disabled = true;
+            if (costEditTypeField) {
+                costEditTypeField.value = trigger.dataset.type ?? '';
+                costEditTypeField.disabled = false;
+            }
+            if (costValueField) costValueField.value = trigger.dataset.value ?? '';
+            const title = document.getElementById('settings-cost-modal-title');
+            if (title) title.textContent = `Edit Aturan: ${trigger.dataset.type ?? ''}`;
+            openModal(costModal, trigger);
+        });
+    });
+
     document.querySelectorAll('[data-close-modal]').forEach((trigger) => {
         trigger.addEventListener('click', closeModal);
     });
+
+    const modalWithErrors = modals.find((modal) => modal.dataset.openOnLoad === 'true');
+    if (modalWithErrors) openModal(modalWithErrors);
 
     modals.forEach((modal) => {
         modal.addEventListener('click', (event) => {

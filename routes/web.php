@@ -63,8 +63,5 @@ Route::middleware('auth')
         // Pengaturan
         Route::get('pengaturan', [PengaturanController::class, 'index'])->name('pengaturan.index');
         Route::put('pengaturan/akun', [PengaturanController::class, 'updateProfile'])->name('pengaturan.akun.update');
-        Route::post('pengaturan/coa', [PengaturanController::class, 'storeCoa'])->name('pengaturan.coa.store');
-        Route::patch('pengaturan/coa/{coa}/toggle', [PengaturanController::class, 'toggleCoa'])->name('pengaturan.coa.toggle');
-        Route::delete('pengaturan/coa/{coa}', [PengaturanController::class, 'destroyCoa'])->name('pengaturan.coa.destroy');
-        Route::put('pengaturan/biaya', [PengaturanController::class, 'updateBiaya'])->name('pengaturan.biaya.update');
+        Route::post('pengaturan/biaya', [PengaturanController::class, 'storeBiaya'])->name('pengaturan.biaya.store');
     });
