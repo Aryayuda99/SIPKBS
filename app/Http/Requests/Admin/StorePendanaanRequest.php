@@ -22,7 +22,11 @@ class StorePendanaanRequest extends FormRequest
                 'Pembayaran Pokok Pinjaman',
             ])],
             'nominal_transaksi' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:9999999999999.99'],
-            'kode_akun_kas_bank' => ['required', Rule::in(['101', '102'])],
+            'kode_akun_kas_bank' => [
+                'required',
+                Rule::in(['101', '102']),
+                Rule::exists('coa', 'kode_coa')->where(fn ($query) => $query->where('is_active', true)),
+            ],
             'keterangan' => ['nullable', 'string', 'max:1000'],
             'bukti_transaksi' => ['required', 'file', 'mimes:png,jpg,jpeg,pdf', 'max:5120'],
         ];

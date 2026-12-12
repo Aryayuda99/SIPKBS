@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePendanaanRequest;
+use App\Models\Coa;
 use App\Services\PendanaanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -18,7 +19,13 @@ class PendanaanController extends Controller
             ['value' => 'Pembayaran Pokok Pinjaman', 'kode' => '201', 'label' => '201 — Utang Bank (Pembayaran Pokok Pinjaman)', 'akun' => 'Utang Bank'],
         ];
 
-        return view('admin.transaksi.pendanaan.index', compact('jenisTransaksi'));
+        $akunKasBank = Coa::query()
+            ->whereIn('kode_coa', ['101', '102'])
+            ->where('is_active', true)
+            ->orderBy('kode_coa')
+            ->get(['kode_coa', 'nama_akun']);
+
+        return view('admin.transaksi.pendanaan.index', compact('jenisTransaksi', 'akunKasBank'));
     }
 
     public function store(StorePendanaanRequest $request, PendanaanService $service): RedirectResponse

@@ -40,6 +40,29 @@ document.addEventListener('DOMContentLoaded', () => {
         input.addEventListener('change', () => input.form?.requestSubmit());
     });
 
+    const profileForm = document.querySelector('[data-settings-profile-form]');
+    if (profileForm) {
+        const nameField = profileForm.querySelector('[data-profile-name]');
+        const editButton = profileForm.querySelector('[data-profile-edit]');
+        const saveButton = profileForm.querySelector('[data-profile-save]');
+        const cancelButton = profileForm.querySelector('[data-profile-cancel]');
+        const setEditing = (editing) => {
+            if (!nameField) return;
+            nameField.readOnly = !editing;
+            nameField.tabIndex = editing ? 0 : -1;
+            editButton.hidden = editing;
+            saveButton.hidden = !editing;
+            cancelButton.hidden = !editing;
+            if (editing) nameField.focus();
+        };
+
+        editButton?.addEventListener('click', () => setEditing(true));
+        cancelButton?.addEventListener('click', () => {
+            if (nameField) nameField.value = profileForm.dataset.originalName ?? '';
+            setEditing(false);
+        });
+    }
+
     const modals = [...document.querySelectorAll('[data-modal]')];
     let activeModal = null;
     let previousFocus = null;
@@ -68,9 +91,31 @@ document.addEventListener('DOMContentLoaded', () => {
         trigger.addEventListener('click', () => openModal(document.getElementById(trigger.dataset.openModal), trigger));
     });
 
+    const costModal = document.getElementById('settings-cost-modal');
+    const costTypeField = document.getElementById('settings-cost-type');
+    const costEditTypeField = document.getElementById('settings-cost-edit-type');
+    const costValueField = document.getElementById('settings-cost-value');
+    document.querySelectorAll('[data-cost-rule-edit]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            if (costTypeField) costTypeField.value = trigger.dataset.type ?? '';
+            if (costTypeField) costTypeField.disabled = true;
+            if (costEditTypeField) {
+                costEditTypeField.value = trigger.dataset.type ?? '';
+                costEditTypeField.disabled = false;
+            }
+            if (costValueField) costValueField.value = trigger.dataset.value ?? '';
+            const title = document.getElementById('settings-cost-modal-title');
+            if (title) title.textContent = `Edit Aturan: ${trigger.dataset.type ?? ''}`;
+            openModal(costModal, trigger);
+        });
+    });
+
     document.querySelectorAll('[data-close-modal]').forEach((trigger) => {
         trigger.addEventListener('click', closeModal);
     });
+
+    const modalWithErrors = modals.find((modal) => modal.dataset.openOnLoad === 'true');
+    if (modalWithErrors) openModal(modalWithErrors);
 
     modals.forEach((modal) => {
         modal.addEventListener('click', (event) => {
@@ -343,28 +388,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const wageField = paymentForm.querySelector('[data-cost-amount="wage"]');
             const disposalField = paymentForm.querySelector('[data-cost-amount="disposal"]');
             const mealField = paymentForm.querySelector('[data-cost-amount="meal"]');
-            if (event.isTrusted) {
-                if (wageField) wageField.value = wageField.dataset.wageType === 'Persentase'
-                    ? Math.round(serviceValue * Number(wageField.dataset.defaultValue || 0) / 100)
-                    : Math.round(Number(wageField.dataset.defaultValue || 0));
-                if (disposalField) disposalField.value = serviceValue ? Math.round(Number(disposalField.dataset.defaultValue) || 0) : 0;
-                if (mealField) mealField.value = serviceValue ? Math.round(Number(mealField.dataset.defaultValue) || 0) : 0;
-                [wageField, disposalField, mealField, amountField].forEach((field) => formatCurrencyInput(field));
-            }
+            if (wageField) wageField.value = wageField.dataset.wageType === 'Persentase'
+                ? Math.round(serviceValue * Number(wageField.dataset.defaultValue || 0) / 100)
+                : Math.round(Number(wageField.dataset.defaultValue || 0));
+            if (disposalField) disposalField.value = serviceValue ? Math.round(Number(disposalField.dataset.defaultValue) || 0) : 0;
+            if (mealField) mealField.value = serviceValue ? Math.round(Number(mealField.dataset.defaultValue) || 0) : 0;
+            [wageField, disposalField, mealField, amountField].forEach((field) => formatCurrencyInput(field));
             updatePaymentSummary();
             validatePayment();
         });
-
-        const syncWageToPayment = () => {
-            const wageField = paymentForm.querySelector('[data-cost-amount="wage"]');
-            if (wageField?.dataset.wageType === 'Persentase') {
-                const percentage = Number(wageField.dataset.defaultValue || 0);
-                wageField.value = String(Math.round(numericAmount(amountField) * percentage / 100));
-                formatCurrencyInput(wageField);
-            }
-        };
-
-        amountField?.addEventListener('input', syncWageToPayment);
+        if (workSelect?.value) {
+            workSelect.dispatchEvent(new Event('change'));
+        }
 
         paymentForm.addEventListener('input', () => {
             updatePaymentSummary();
@@ -406,6 +441,10 @@ document.addEventListener('DOMContentLoaded', () => {
             [amountField, ...getCostInputs()].forEach((field) => {
                 field.value = field.value.replace(/\./g, '');
             });
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Menyimpan pembayaran…';
+            }
         });
 
         paymentForm.querySelector('[data-cancel-payment]')?.addEventListener('click', (event) => {
@@ -480,6 +519,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (expenseAmount) expenseAmount.value = expenseAmount.value.replace(/\./g, '');
+            const submitButton = expenseForm.querySelector('button[type="submit"]');
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Menyimpan pengeluaran…';
+            }
         });
         updateExpenseJournal();
     }
@@ -538,7 +582,79 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (fundingAmount) fundingAmount.value = fundingAmount.value.replace(/\./g, '');
+            const submitButton = fundingForm.querySelector('button[type="submit"]');
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Menyimpan transaksi…';
+            }
         });
         updateFundingJournal();
+    }
+
+    const transferForm = document.querySelector('[data-transfer-form]');
+    if (transferForm) {
+        const sourceField = transferForm.querySelector('[data-transfer-source]');
+        const destinationField = transferForm.querySelector('[data-transfer-destination]');
+        const amountField = transferForm.querySelector('[data-transfer-amount]');
+        const submitButton = transferForm.querySelector('[data-transfer-submit]');
+        const amountError = transferForm.querySelector('[data-transfer-error]');
+        const sourceLabel = transferForm.querySelector('[data-transfer-source-label]');
+        const destinationLabel = transferForm.querySelector('[data-transfer-destination-label]');
+        const accountNames = { '101': 'Kas Tunai', '102': 'Bank Operasional' };
+        const balanceCents = Object.fromEntries([...document.querySelectorAll('[data-transfer-balance]')]
+            .map((card) => [card.dataset.transferBalance, Number(card.dataset.balanceCents) || 0]));
+        const numericAmount = () => Number(String(amountField?.value ?? '').replace(/\./g, '')) || 0;
+
+        const formatAmount = () => {
+            if (!amountField) return;
+
+            const caret = amountField.selectionStart ?? amountField.value.length;
+            const digitsBeforeCaret = amountField.value.slice(0, caret).replace(/\D/g, '').length;
+            const formatted = formatThousands(amountField.value.replace(/\D/g, ''));
+            amountField.value = formatted;
+            let nextCaret = 0;
+            let countedDigits = 0;
+            while (nextCaret < formatted.length && countedDigits < digitsBeforeCaret) {
+                if (/\d/.test(formatted[nextCaret])) countedDigits++;
+                nextCaret++;
+            }
+            amountField.setSelectionRange(nextCaret, nextCaret);
+        };
+
+        const updateTransferPreview = () => {
+            const source = sourceField?.value ?? '101';
+            const destination = destinationField?.value ?? '102';
+            if (source === destination && destinationField) {
+                destinationField.value = source === '101' ? '102' : '101';
+            }
+            if (sourceLabel) sourceLabel.textContent = `${source} · ${accountNames[source]}`;
+            if (destinationLabel) destinationLabel.textContent = `${destinationField?.value} · ${accountNames[destinationField?.value]}`;
+
+            const amount = numericAmount();
+            const validAmount = amount > 0 && amount * 100 <= (balanceCents[source] ?? 0);
+            amountError?.toggleAttribute('hidden', !amountField?.value || validAmount);
+            if (submitButton) submitButton.disabled = !validAmount || source === destinationField?.value;
+        };
+
+        amountField?.addEventListener('input', () => { formatAmount(); updateTransferPreview(); });
+        amountField?.addEventListener('blur', formatAmount);
+        sourceField?.addEventListener('change', updateTransferPreview);
+        destinationField?.addEventListener('change', updateTransferPreview);
+        transferForm.addEventListener('submit', (event) => {
+            updateTransferPreview();
+            if (!transferForm.checkValidity() || submitButton?.disabled) {
+                event.preventDefault();
+                transferForm.reportValidity();
+                return;
+            }
+            if (amountField) amountField.value = amountField.value.replace(/\./g, '');
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Menyimpan transfer…';
+            }
+        });
+
+        formatAmount();
+        updateTransferPreview();
     }
 });

@@ -16,8 +16,8 @@ class RiwayatTransaksiController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'akun' => ['nullable', Rule::in(['201', '301', '401', '501', '502', '503', '504', '505', '506', '507'])],
-            'jenis' => ['nullable', Rule::in(['Pemasukan', 'Pengeluaran', 'Modal', 'Pinjaman'])],
+            'akun' => ['nullable', Rule::in(['101', '102', '201', '301', '401', '501', '502', '503', '504', '505', '506', '507'])],
+            'jenis' => ['nullable', Rule::in(['Pemasukan', 'Pengeluaran', 'Modal', 'Pinjaman', 'Transfer'])],
             'sumber' => ['nullable', Rule::in(['101', '102'])],
             'dari' => ['nullable', 'date'],
             'sampai' => ['nullable', 'date', 'after_or_equal:dari'],

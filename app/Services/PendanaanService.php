@@ -17,7 +17,10 @@ class PendanaanService
     private const RECEIVE_LOAN = 'Penerimaan Pinjaman Bank';
     private const REPAY_LOAN = 'Pembayaran Pokok Pinjaman';
 
-    public function __construct(private readonly JurnalService $jurnalService) {}
+    public function __construct(
+        private readonly JurnalService $jurnalService,
+        private readonly SaldoKasBankService $saldoKasBankService
+    ) {}
 
     public function store(array $data, UploadedFile $proof): TransaksiPendanaan
     {
@@ -35,27 +38,29 @@ class PendanaanService
                 $type = $data['jenis_transaksi'];
                 $amount = $data['nominal_transaksi'];
                 $cashAccount = $data['kode_akun_kas_bank'];
+                $accountsToLock = [$cashAccount];
 
                 if (in_array($type, [self::RECEIVE_LOAN, self::REPAY_LOAN], true)) {
-                    $loanAccountId = DB::table('coa')->where('kode_coa', '201')->lockForUpdate()->value('id_coa');
-                    if (! $loanAccountId) {
-                        throw new RuntimeException('COA 201 Utang Bank tidak ditemukan.');
+                    $accountsToLock[] = '201';
+                }
+
+                $balances = $this->saldoKasBankService->lockBalances($accountsToLock);
+                $amountCents = SaldoKasBankService::toCents($amount);
+
+                if ($type === self::REPAY_LOAN) {
+                    $loanBalanceCents = -$balances['201']['saldo_sen'];
+                    if ($amountCents > $loanBalanceCents) {
+                        throw ValidationException::withMessages([
+                            'nominal_transaksi' => 'Nominal pembayaran pokok melebihi saldo Utang Bank yang tersedia (Rp'.SaldoKasBankService::formatCents($loanBalanceCents).').',
+                        ]);
                     }
 
-                    if ($type === self::REPAY_LOAN) {
-                        $balance = DB::table('jurnal_detail')
-                            ->where('id_coa', $loanAccountId)
-                            ->selectRaw('COALESCE(SUM(nominal_kredit - nominal_debit), 0) AS saldo')
-                            ->value('saldo');
-                        $balanceCents = (int) round((float) $balance * 100);
-                        $amountCents = (int) round((float) $amount * 100);
-
-                        if ($amountCents > $balanceCents) {
-                            throw ValidationException::withMessages([
-                                'nominal_transaksi' => 'Nominal pembayaran pokok melebihi saldo utang bank yang tersedia (Rp'.number_format(max(0, $balanceCents) / 100, 0, ',', '.').').',
-                            ]);
-                        }
-                    }
+                    $this->saldoKasBankService->assertSufficient(
+                        $balances,
+                        $cashAccount,
+                        $amountCents,
+                        field: 'nominal_transaksi'
+                    );
                 }
 
                 $transaction = TransaksiPendanaan::query()->create([

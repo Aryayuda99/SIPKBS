@@ -11,7 +11,10 @@ use Throwable;
 
 class PengeluaranService
 {
-    public function __construct(private readonly JurnalService $jurnalService) {}
+    public function __construct(
+        private readonly JurnalService $jurnalService,
+        private readonly SaldoKasBankService $saldoKasBankService
+    ) {}
 
     public function store(array $data, UploadedFile $proof): Pengeluaran
     {
@@ -26,6 +29,15 @@ class PengeluaranService
 
         try {
             return DB::transaction(function () use ($data, $path): Pengeluaran {
+                $sourceAccount = (string) $data['kode_akun_sumber'];
+                $balances = $this->saldoKasBankService->lockBalances([$sourceAccount]);
+                $this->saldoKasBankService->assertSufficient(
+                    $balances,
+                    $sourceAccount,
+                    SaldoKasBankService::toCents($data['nominal_pengeluaran']),
+                    field: 'nominal_pengeluaran'
+                );
+
                 $expense = Pengeluaran::query()->create([
                     'tanggal_pengeluaran' => $data['tanggal_pengeluaran'],
                     'kode_coa_beban' => $data['kode_coa_beban'],
