@@ -12,26 +12,8 @@
         <section class="brand-panel" aria-label="Tentang Bali Sunaran">
             <img class="brand-panel__image" src="{{ asset('images/barong.png') }}" alt="Barong Bali" fetchpriority="high">
             <div class="brand-panel__glow"></div>
-            <div class="brand-topline">
-                <a class="brand-lockup" href="{{ route('home') }}" aria-label="Bali Sunaran">
-                    <img class="brand-mark" src="{{ asset('images/logo.png') }}" alt="" aria-hidden="true">
-                    <span><strong>Bali Sunaran</strong><small>Jasa Kuras Limbah</small></span>
-                </a>
-            </div>
-
             <div class="brand-copy">
-                <span class="eyebrow eyebrow--light"><span></span>SIPKBS</span>
                 <h1>Keuangan usaha lebih <em>tertata</em> dalam satu sistem.</h1>
-                <div class="brand-features" aria-label="Fitur SIPKBS">
-                    <div class="feature-card">
-                        <span class="feature-icon" aria-hidden="true">✓</span>
-                        <span><strong>Pencatatan terintegrasi</strong><small>Transaksi otomatis terhubung ke jurnal</small></span>
-                    </div>
-                    <div class="feature-card">
-                        <span class="feature-icon" aria-hidden="true">✓</span>
-                        <span><strong>Laporan selalu terpantau</strong><small>Kas dan bank tersaji terpisah</small></span>
-                    </div>
-                </div>
             </div>
 
             <footer class="brand-footer">
@@ -41,14 +23,12 @@
         </section>
 
         <section class="form-panel" aria-labelledby="login-title">
-            <div class="mobile-brand">
-                <img class="brand-mark" src="{{ asset('images/logo.png') }}" alt="" aria-hidden="true">
-                <span class="brand-lockup"><span><strong>Bali Sunaran</strong><small>SIPKBS</small></span></span>
-            </div>
-
             <div class="login-card">
                 <header class="login-heading">
-                    <span class="eyebrow"><span></span>PORTAL ADMIN</span>
+                    <a class="login-brand" href="{{ route('home') }}" aria-label="Bali Sunaran, Jasa Kuras Limbah">
+                        <img class="brand-mark" src="{{ asset('images/logo.png') }}" alt="" aria-hidden="true">
+                        <span><strong>Bali Sunaran</strong><small>Jasa Kuras Limbah</small></span>
+                    </a>
                     <h2 id="login-title">Selamat datang kembali</h2>
                     <p>Masuk untuk mengelola keuangan Bali Sunaran.</p>
                 </header>

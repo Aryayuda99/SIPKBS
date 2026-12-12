@@ -16,7 +16,7 @@ class JurnalService
         ?string $description,
         array $lines,
     ): JurnalUmum {
-        if (! in_array($sourceColumn, ['id_pembayaran', 'id_biaya_otomatis', 'id_pengeluaran', 'id_transaksi_pendanaan'], true)) {
+        if (! in_array($sourceColumn, ['id_pembayaran', 'id_biaya_otomatis', 'id_pengeluaran', 'id_transaksi_pendanaan', 'id_transfer_kas_bank'], true)) {
             throw new RuntimeException('Sumber jurnal tidak valid.');
         }
 
@@ -53,9 +53,12 @@ class JurnalService
         ]);
 
         foreach ($lines as $line) {
-            $coaId = DB::table('coa')->where('kode_coa', (string) $line['coa'])->value('id_coa');
+            $coaId = DB::table('coa')
+                ->where('kode_coa', (string) $line['coa'])
+                ->where('is_active', true)
+                ->value('id_coa');
             if (! $coaId) {
-                throw new RuntimeException('COA '.$line['coa'].' tidak ditemukan.');
+                throw new RuntimeException('COA '.$line['coa'].' tidak ditemukan atau tidak aktif.');
             }
 
             $journal->details()->create([

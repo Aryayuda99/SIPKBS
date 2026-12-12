@@ -15,6 +15,7 @@
         @endif
         <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}">Pengeluaran</a>
         <a class="transaction-tab" href="{{ route('admin.pendanaan.index') }}">Modal &amp; Pinjaman</a>
+        <a class="transaction-tab" href="{{ route('admin.transfer-kas-bank.index') }}">Transfer Antar Kas/Bank</a>
     </nav>
 
     @if (session('success'))

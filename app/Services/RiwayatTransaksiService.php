@@ -6,6 +6,7 @@ use App\Models\BiayaOtomatisPembayaran;
 use App\Models\Pembayaran;
 use App\Models\Pengeluaran;
 use App\Models\TransaksiPendanaan;
+use App\Models\TransferKasBank;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -29,10 +30,11 @@ class RiwayatTransaksiService
             $query->where(function (Builder $builder) use ($search): void {
                 $builder->where('keterangan', 'like', $search)
                     ->orWhere('nama_akun', 'like', $search)
-                    ->orWhere('sumber_dana', 'like', $search);
+                    ->orWhere('sumber_dana', 'like', $search)
+                    ->orWhere('related_code', 'like', $search);
 
-                if (preg_match('/^TRX-(\d{6})-([PCEF])(\d+)$/i', trim($search, '%'), $matches)) {
-                    $sourceTypes = ['P' => 'pembayaran', 'C' => 'biaya', 'E' => 'pengeluaran', 'F' => 'pendanaan'];
+                if (preg_match('/^TRX-(\d{6})-([PCEFT])(\d+)$/i', trim($search, '%'), $matches)) {
+                    $sourceTypes = ['P' => 'pembayaran', 'C' => 'biaya', 'E' => 'pengeluaran', 'F' => 'pendanaan', 'T' => 'transfer'];
                     try {
                         $parsedDate = Carbon::createFromFormat('ymd', $matches[1]);
                         $searchDate = $parsedDate->format('ymd') === $matches[1] ? $parsedDate->toDateString() : null;
@@ -68,6 +70,8 @@ class RiwayatTransaksiService
                 $item->keterangan = 'Biaya '.$item->nama_akun.' pekerjaan '.$item->related_code;
             } elseif ($item->source_type === 'pengeluaran' && $item->keterangan === 'Pengeluaran') {
                 $item->keterangan = 'Pengeluaran '.$item->nama_akun;
+            } elseif ($item->source_type === 'transfer') {
+                $item->referensi = $item->related_code;
             }
 
             return $item;
@@ -79,7 +83,7 @@ class RiwayatTransaksiService
     public function detail(string $key): object
     {
         [$type, $rawId] = array_pad(explode(':', $key, 2), 2, null);
-        abort_unless(in_array($type, ['pembayaran', 'biaya', 'pengeluaran', 'pendanaan'], true) && ctype_digit((string) $rawId), 404);
+        abort_unless(in_array($type, ['pembayaran', 'biaya', 'pengeluaran', 'pendanaan', 'transfer'], true) && ctype_digit((string) $rawId), 404);
         $id = (int) $rawId;
 
         $detail = match ($type) {
@@ -87,12 +91,15 @@ class RiwayatTransaksiService
             'biaya' => $this->automaticCostDetail($id),
             'pengeluaran' => $this->expenseDetail($id),
             'pendanaan' => $this->fundingDetail($id),
+            'transfer' => $this->transferDetail($id),
         };
 
         $detail->key = $key;
         $detail->sourceType = $type;
         $detail->sourceId = $id;
-        $detail->referensi = $this->reference($detail->tanggal, $type, $id);
+        $detail->referensi = $type === 'transfer'
+            ? $detail->nomor_transfer
+            : $this->reference($detail->tanggal, $type, $id);
         $detail->tanggalLabel = Carbon::parse($detail->tanggal)->translatedFormat('d M Y');
         $detail->journalLines = $detail->journal?->details ?? collect();
 
@@ -156,7 +163,16 @@ class RiwayatTransaksiService
             ->selectRaw("f.kode_akun_kas_bank AS kode_sumber, source.nama_akun AS sumber_dana, CASE WHEN f.jenis_transaksi = 'Pembayaran Pokok Pinjaman' THEN -1 * f.nominal_transaksi ELSE f.nominal_transaksi END AS nominal, f.bukti_transaksi AS bukti")
             ->selectRaw('NULL AS related_code');
 
-        $union = $payments->unionAll($automaticCosts)->unionAll($expenses)->unionAll($funding);
+        $transfers = DB::table('transaksi_transfer_kas_bank as t')
+            ->join('coa as source', 'source.kode_coa', '=', 't.kode_akun_sumber')
+            ->join('coa as destination', 'destination.kode_coa', '=', 't.kode_akun_tujuan')
+            ->selectRaw("'transfer' AS source_type, t.id_transfer_kas_bank AS source_id")
+            ->selectRaw('t.tanggal_transfer AS tanggal, COALESCE(NULLIF(t.keterangan, \'\'), t.nomor_transfer) AS keterangan')
+            ->selectRaw("'Perpindahan Aset' AS kategori_akun, t.kode_akun_sumber AS kode_coa, CONCAT(source.nama_akun, ' → ', destination.nama_akun) AS nama_akun, 'Transfer' AS jenis")
+            ->selectRaw('t.kode_akun_sumber AS kode_sumber, source.nama_akun AS sumber_dana, -1 * t.nominal_transfer AS nominal, NULL AS bukti')
+            ->selectRaw('t.nomor_transfer AS related_code');
+
+        $union = $payments->unionAll($automaticCosts)->unionAll($expenses)->unionAll($funding)->unionAll($transfers);
 
         return DB::query()->fromSub($union, 'transactions')->select('transactions.*');
     }
@@ -245,9 +261,36 @@ class RiwayatTransaksiService
         ];
     }
 
+    private function transferDetail(int $id): object
+    {
+        $record = TransferKasBank::query()->with('jurnal.details.coa')->findOrFail($id);
+        $accounts = DB::table('coa')
+            ->whereIn('kode_coa', [$record->kode_akun_sumber, $record->kode_akun_tujuan])
+            ->pluck('nama_akun', 'kode_coa');
+        $sourceName = $accounts[$record->kode_akun_sumber] ?? 'Akun tidak ditemukan';
+        $destinationName = $accounts[$record->kode_akun_tujuan] ?? 'Akun tidak ditemukan';
+
+        return (object) [
+            'tanggal' => $record->tanggal_transfer,
+            'nomor_transfer' => $record->nomor_transfer,
+            'keterangan' => $record->keterangan ?: 'Transfer '.$sourceName.' ke '.$destinationName,
+            'jenis' => 'Transfer',
+            'kategori_akun' => 'Perpindahan Aset',
+            'kode_coa' => $record->kode_akun_sumber.' → '.$record->kode_akun_tujuan,
+            'nama_akun' => $sourceName.' → '.$destinationName,
+            'kode_sumber' => $record->kode_akun_sumber,
+            'sumber_dana' => $sourceName,
+            'kode_tujuan' => $record->kode_akun_tujuan,
+            'akun_tujuan' => $destinationName,
+            'nominal' => -1 * (float) $record->nominal_transfer,
+            'bukti' => null,
+            'journal' => $record->jurnal,
+        ];
+    }
+
     private function reference(mixed $date, string $type, int $id): string
     {
-        $prefix = ['pembayaran' => 'P', 'biaya' => 'C', 'pengeluaran' => 'E', 'pendanaan' => 'F'][$type];
+        $prefix = ['pembayaran' => 'P', 'biaya' => 'C', 'pengeluaran' => 'E', 'pendanaan' => 'F', 'transfer' => 'T'][$type];
 
         return 'TRX-'.Carbon::parse($date)->format('ymd').'-'.$prefix.str_pad((string) $id, 4, '0', STR_PAD_LEFT);
     }
