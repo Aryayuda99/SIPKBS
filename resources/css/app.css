@@ -226,9 +226,13 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .work-summary-card { min-height: 270px; padding: 19px 21px 16px; }
 .summary-icon { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 10px; background: #edf3ff; color: #2869e5; font-size: 17px; }
 .work-summary-content { display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 143px; }
-.work-total { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.work-total strong { color: #1b2942; font-size: 23px; }
-.work-total span { color: #7d8ba1; font-size: 11px; }
+.work-total { display: flex; align-items: center; justify-content: center; }
+.work-total-chart { position: relative; display: grid; width: 92px; height: 92px; place-items: center; border-radius: 50%; background: conic-gradient(#f4a044 0 var(--jobs-booked-percent), #13a77a var(--jobs-booked-percent) 100%); }
+.work-total-chart::before { position: absolute; inset: 8px; border-radius: 50%; background: #fff; content: ''; }
+.work-total-chart--empty { background: #e8edf4; }
+.work-total-chart__value { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.work-total-chart__value strong { color: #1b2942; font-size: 23px; }
+.work-total-chart__value span { color: #7d8ba1; font-size: 11px; }
 .work-status-list { display: grid; gap: 13px; color: #65748c; font-size: 11px; }
 .work-status-list > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .work-status-list strong { color: #273650; font-size: 11px; }
