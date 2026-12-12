@@ -18,7 +18,7 @@
         <span class="help-icon">▤</span>
         <strong>Butuh bantuan?</strong>
         <p>Panduan penggunaan sistem tersedia untuk Anda.</p>
-        <a href="#">Lihat Panduan</a>
+        <a href="{{ route('admin.panduan') }}">Lihat Panduan</a>
     </section>
 
     <div class="sidebar-user">

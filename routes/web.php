@@ -35,6 +35,7 @@ Route::middleware('auth')
         // Dashboard
         Route::get('/', [DashboardController::class, 'index'])
             ->name('index');
+        Route::view('panduan', 'admin.panduan')->name('panduan');
 
         // Pencatatan Transaksi - Pekerjaan
         Route::resource('pekerjaan', PekerjaanController::class);

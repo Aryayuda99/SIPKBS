@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const setEditing = (editing) => {
             if (!nameField) return;
             nameField.readOnly = !editing;
+            nameField.tabIndex = editing ? 0 : -1;
             editButton.hidden = editing;
             saveButton.hidden = !editing;
             cancelButton.hidden = !editing;
@@ -94,15 +95,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const costTypeField = document.getElementById('settings-cost-type');
     const costEditTypeField = document.getElementById('settings-cost-edit-type');
     const costValueField = document.getElementById('settings-cost-value');
-    document.querySelector('[data-cost-rule-add]')?.addEventListener('click', (event) => {
-        if (costTypeField) costTypeField.value = '';
-        if (costTypeField) costTypeField.disabled = false;
-        if (costEditTypeField) costEditTypeField.disabled = true;
-        if (costValueField) costValueField.value = '';
-        const title = document.getElementById('settings-cost-modal-title');
-        if (title) title.textContent = 'Tambah Aturan Biaya';
-        openModal(costModal, event.currentTarget);
-    });
     document.querySelectorAll('[data-cost-rule-edit]').forEach((trigger) => {
         trigger.addEventListener('click', () => {
             if (costTypeField) costTypeField.value = trigger.dataset.type ?? '';

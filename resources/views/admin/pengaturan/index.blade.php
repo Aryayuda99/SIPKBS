@@ -137,7 +137,17 @@
     .settings-form-group label { color: #52627a; font-size: 11px; }
     .settings-form-group label.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     .settings-form-group input, .settings-form-group select { background: #fff; padding: 11px 12px; }
-    .settings-form-group input[readonly] { background: #f7f9fc; color: #4d5d75; }
+    .settings-form-group input[readonly],
+    .settings-form-group textarea[readonly] {
+        border-color: transparent;
+        background: transparent;
+        box-shadow: none;
+        color: #263750;
+        cursor: default;
+        pointer-events: none;
+    }
+    .settings-form-group input[readonly]:focus,
+    .settings-form-group textarea[readonly]:focus { outline: none; }
     .settings-account-status { align-self: flex-start; padding: 7px 11px; border-radius: 20px; background: #e8f7ee; color: #16834a; font-size: 10px; font-weight: 700; }
 
     .settings-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 13px; }
@@ -247,7 +257,6 @@
     .settings-cost-description strong { display: block; color: #293851; font-size: 12px; }
     .settings-cost-description small { display: block; margin-top: 4px; color: #8592a7; font-size: 10px; }
     .settings-cost-value { color: #293851; font-size: 13px; font-weight: 700; white-space: nowrap; }
-    .settings-cost-actions { display: flex; justify-content: flex-end; margin: 0 0 14px; }
     .settings-modal-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 16px; border-top: 1px solid #edf1f6; }
     [hidden] { display: none !important; }
 
@@ -340,12 +349,12 @@
                 <div class="settings-profile-fields">
                     <div class="settings-form-group">
                         <label for="settings-admin-name">Nama Lengkap</label>
-                        <input id="settings-admin-name" type="text" name="name" value="{{ old('name', $user->name) }}" maxlength="100" required data-profile-name @if(!$errors->has('name')) readonly @endif>
+                        <input id="settings-admin-name" type="text" name="name" value="{{ old('name', $user->name) }}" maxlength="100" required data-profile-name tabindex="{{ $errors->has('name') ? '0' : '-1' }}" @if(!$errors->has('name')) readonly @endif>
                         @error('name')<small class="settings-errors">{{ $message }}</small>@enderror
                     </div>
                     <div class="settings-form-group">
                         <label for="settings-admin-email">Email Admin</label>
-                        <input id="settings-admin-email" type="email" value="{{ $user->email }}" readonly aria-readonly="true">
+                        <input id="settings-admin-email" type="email" value="{{ $user->email }}" readonly aria-readonly="true" tabindex="-1">
                     </div>
                 </div>
 
@@ -408,7 +417,6 @@
                 <div><h2>Aturan Biaya Otomatis</h2><p class="settings-description">Nilai default biaya untuk perhitungan pembayaran baru.</p></div>
             </header>
 
-            <div class="settings-cost-actions"><button type="button" class="settings-btn" data-cost-rule-add>+ Tambah Aturan</button></div>
             <div class="settings-cost-list">
                 @foreach ([
                     ['type' => 'Upah Pekerja', 'hint' => 'Persentase dari nilai jasa', 'icon' => '▣', 'fallback' => 30, 'unit' => '%'],
@@ -427,13 +435,13 @@
 
             <div class="transaction-modal-backdrop" id="settings-cost-modal" data-modal @if($errors->hasAny(['jenis_biaya', 'nilai'])) data-open-on-load="true" @endif hidden>
                 <section class="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="settings-cost-modal-title">
-                    <header class="transaction-modal-header"><div><h3 id="settings-cost-modal-title">Tambah Aturan Biaya</h3><p>Pilih jenis biaya yang didukung dan masukkan nilainya.</p></div><button type="button" class="settings-btn settings-btn-secondary settings-btn-small" data-close-modal aria-label="Tutup">Tutup</button></header>
+                    <header class="transaction-modal-header"><div><h3 id="settings-cost-modal-title">Edit Aturan Biaya</h3><p>Ubah nilai default biaya otomatis.</p></div><button type="button" class="settings-btn settings-btn-secondary settings-btn-small" data-close-modal aria-label="Tutup">Tutup</button></header>
                     <form method="POST" action="{{ route('admin.pengaturan.biaya.store') }}" class="transaction-modal-body">
                         @csrf
                         <div class="settings-form-group"><label for="settings-cost-type">Jenis Biaya</label><input id="settings-cost-edit-type" type="hidden" name="jenis_biaya" disabled><select id="settings-cost-type" name="jenis_biaya" required><option value="">Pilih jenis biaya</option>@foreach(['Upah Pekerja', 'Pembuangan Limbah', 'Uang Makan'] as $type)<option value="{{ $type }}" @selected(old('jenis_biaya') === $type)>{{ $type }}</option>@endforeach</select>@error('jenis_biaya')<small class="settings-errors">{{ $message }}</small>@enderror</div>
                         <div class="settings-form-group"><label for="settings-cost-value">Nilai</label><input id="settings-cost-value" type="number" name="nilai" value="{{ old('nilai') }}" min="0" max="9999999999999.99" step="0.01" required>@error('nilai')<small class="settings-errors">{{ $message }}</small>@enderror</div>
                         <small class="settings-description">Upah Pekerja disimpan sebagai persentase (maksimal 100%). Dua jenis lainnya disimpan sebagai biaya tetap rupiah.</small>
-                        <div class="settings-modal-actions"><button type="button" class="settings-btn settings-btn-secondary" data-close-modal>Batal</button><button type="submit" class="settings-btn">Simpan Aturan</button></div>
+                        <div class="settings-modal-actions"><button type="button" class="settings-btn settings-btn-secondary" data-close-modal>Batal</button><button type="submit" class="settings-btn">Simpan Perubahan</button></div>
                     </form>
                 </section>
             </div>
