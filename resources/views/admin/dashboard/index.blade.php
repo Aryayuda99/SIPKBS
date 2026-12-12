@@ -16,6 +16,7 @@
                 ? number_format($amount / 1000000, 0, ',', '.').' jt'
                 : number_format($amount / 1000, 0, ',', '.').' rb';
         });
+        $bookedPercent = $jobs->total > 0 ? ($jobs->booked / $jobs->total) * 100 : 0;
     @endphp
 
     <div class="dashboard-heading-row">
@@ -91,7 +92,11 @@
                 <span class="summary-icon" aria-hidden="true">▣</span>
             </header>
             <div class="work-summary-content">
-                <div class="work-total"><strong>{{ number_format($jobs->total, 0, ',', '.') }}</strong><span>Total</span></div>
+                <div class="work-total">
+                    <div class="work-total-chart {{ $jobs->total === 0 ? 'work-total-chart--empty' : '' }}" style="--jobs-booked-percent: {{ number_format($bookedPercent, 2, '.', '') }}%" role="img" aria-label="Total {{ number_format($jobs->total, 0, ',', '.') }} pekerjaan: {{ number_format($jobs->booked, 0, ',', '.') }} dipesan dan {{ number_format($jobs->completed, 0, ',', '.') }} selesai">
+                        <div class="work-total-chart__value"><strong>{{ number_format($jobs->total, 0, ',', '.') }}</strong><span>Total</span></div>
+                    </div>
+                </div>
                 <div class="work-status-list">
                     <div><span><i class="legend-dot legend-dot--pending"></i>Dipesan</span><strong>{{ number_format($jobs->booked, 0, ',', '.') }}</strong></div>
                     <div><span><i class="legend-dot legend-dot--complete"></i>Selesai</span><strong>{{ number_format($jobs->completed, 0, ',', '.') }}</strong></div>
