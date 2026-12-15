@@ -7,19 +7,19 @@
 
 @section('content')
     <nav class="transaction-tabs" aria-label="Jenis transaksi">
-        <a class="transaction-tab" href="{{ route('admin.pekerjaan.index') }}">Pekerjaan</a>
-        <a class="transaction-tab" href="{{ route('admin.pembayaran.index') }}">Pembayaran</a>
-        <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}">Pengeluaran</a>
-        <span class="transaction-tab is-active" aria-current="page">Modal &amp; Pinjaman</span>
-        <a class="transaction-tab" href="{{ route('admin.transfer-kas-bank.index') }}">Transfer Antar Kas/Bank</a>
+        <a class="transaction-tab" href="{{ route('admin.pekerjaan.index') }}"><x-admin.icon name="clipboard-list" size="sm" />Pekerjaan</a>
+        <a class="transaction-tab" href="{{ route('admin.pembayaran.index') }}"><x-admin.icon name="wallet" size="sm" />Pembayaran</a>
+        <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}"><x-admin.icon name="trending-down" size="sm" />Pengeluaran</a>
+        <span class="transaction-tab is-active" aria-current="page"><x-admin.icon name="hand-coins" size="sm" class="icon-active-fill" />Modal &amp; Pinjaman</span>
+        <a class="transaction-tab" href="{{ route('admin.transfer-kas-bank.index') }}"><x-admin.icon name="arrow-left-right" size="sm" />Transfer Antar Kas/Bank</a>
     </nav>
 
-    @if (session('success'))<div class="transaction-alert transaction-alert--success" role="status">{{ session('success') }}</div>@endif
-    @if ($errors->any())<div class="transaction-alert transaction-alert--error" role="alert"><strong>Periksa kembali data transaksi.</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+    @if (session('success'))<div class="transaction-alert transaction-alert--success" role="status"><x-admin.icon name="circle-check" size="sm" /><span>{{ session('success') }}</span></div>@endif
+    @if ($errors->any())<div class="transaction-alert transaction-alert--error" role="alert"><x-admin.icon name="triangle-alert" size="sm" /><div><strong>Periksa kembali data transaksi.</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>@endif
 
     <section class="transaction-card payment-card expense-card" aria-labelledby="funding-heading">
         <header class="payment-section-heading">
-            <span class="payment-step" aria-hidden="true">⌂</span>
+            <span class="payment-step" aria-hidden="true"><x-admin.icon name="hand-coins" size="lg" /></span>
             <div><h2 id="funding-heading">Modal &amp; Pinjaman</h2><p>Catat transaksi pendanaan usaha</p></div>
         </header>
 
@@ -52,13 +52,16 @@
             </div>
 
             <div class="funding-accounting-note">
-                <strong>Perlakuan akuntansi otomatis</strong>
-                <p>Modal dan pinjaman tidak dicatat sebagai pendapatan. Pokok pinjaman juga tidak menjadi beban.</p>
+                <x-admin.icon name="info" size="md" />
+                <div>
+                    <strong>Perlakuan akuntansi otomatis</strong>
+                    <p>Modal dan pinjaman tidak dicatat sebagai pendapatan. Pokok pinjaman juga tidak menjadi beban.</p>
+                </div>
             </div>
 
             <section class="payment-journal expense-journal" aria-labelledby="funding-journal-heading">
                 <header class="payment-journal-heading">
-                    <div><span class="payment-journal-icon" aria-hidden="true">▤</span><span><strong id="funding-journal-heading">Jurnal terbentuk otomatis</strong><small>Akun debit dan kredit mengikuti jenis transaksi yang dipilih</small></span></div>
+                    <div><span class="payment-journal-icon" aria-hidden="true"><x-admin.icon name="book-open" size="lg" /></span><span><strong id="funding-journal-heading">Jurnal terbentuk otomatis</strong><small>Akun debit dan kredit mengikuti jenis transaksi yang dipilih</small></span></div>
                 </header>
                 <div class="expense-journal-lines">
                     <div><span>Debit</span><strong data-funding-debit>101 · Kas Tunai</strong></div>
@@ -70,14 +73,14 @@
                 <label for="funding-proof">Bukti Transaksi</label>
                 <div class="payment-upload">
                     <input class="payment-upload__input" id="funding-proof" type="file" name="bukti_transaksi" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" required data-funding-proof>
-                    <span class="payment-upload__icon" aria-hidden="true">↑</span>
+                    <span class="payment-upload__icon" aria-hidden="true"><x-admin.icon name="upload" size="lg" /></span>
                     <span class="payment-upload__copy"><strong>Klik untuk unggah</strong> atau tarik file ke sini<small data-funding-file-label>PNG, JPG, atau PDF (maks. 5 MB)</small></span>
                 </div>
             </div>
 
             <div class="payment-actions">
                 <a class="button button-quiet" href="{{ route('admin.pekerjaan.index') }}">Batal</a>
-                <button class="button button-primary" type="submit">Simpan Transaksi</button>
+                <button class="button button-primary" type="submit"><x-admin.icon name="save" size="sm" />Simpan Transaksi</button>
             </div>
         </form>
     </section>

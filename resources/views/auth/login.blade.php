@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title>Masuk Admin | {{ config('app.name', 'SIPKBS') }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}?v=1">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="login-page">
@@ -18,7 +19,7 @@
 
             <footer class="brand-footer">
                 <span>© {{ now()->year }} Bali Sunaran</span>
-                <span>Dibuat dengan ♥ oleh Kelompok 3.</span>
+                <span class="brand-footer__credit">Dibuat dengan <x-admin.icon name="heart" size="xs" class="brand-footer__heart" /> oleh Kelompok 3.</span>
             </footer>
         </section>
 
@@ -45,7 +46,7 @@
                     <div class="login-field">
                         <label class="form-label" for="login">Email atau Username Admin</label>
                         <div class="input-wrap">
-                            <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20h16M6 20V5h9v15M15 10h3v10M9 8h3m-3 4h3m-3 4h3" /></svg></span>
+                            <span class="input-icon" aria-hidden="true"><x-admin.icon name="user" size="md" /></span>
                             <input class="form-control @error('login') is-invalid @enderror" id="login" name="login" type="text" value="{{ old('login') }}" placeholder="admin@balisunaran.id" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus aria-describedby="login-feedback">
                         </div>
                         <div class="invalid-feedback {{ $errors->has('login') ? 'd-block' : '' }}" id="login-feedback">{{ $errors->first('login') ?: 'Email atau username wajib diisi.' }}</div>
@@ -54,11 +55,11 @@
                     <div class="login-field">
                         <label class="form-label" for="password">Kata Sandi</label>
                         <div class="input-wrap">
-                            <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 14 5l2.5-.2.8 2.4 2 1.4-.8 2.4.8 2.4-2 1.4-.8 2.4L14 17.6 12 19l-2-1.4-2.5.2-.8-2.4-2-1.4.8-2.4-.8-2.4 2-1.4.8-2.4 2.5.2L12 3.5Z"/><circle cx="12" cy="11.3" r="2.7"/></svg></span>
+                            <span class="input-icon" aria-hidden="true"><x-admin.icon name="lock" size="md" /></span>
                             <input class="form-control @error('password') is-invalid @enderror" id="password" name="password" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required aria-describedby="password-feedback">
                             <button class="password-toggle" type="button" data-password-toggle aria-label="Tampilkan kata sandi" aria-pressed="false" aria-controls="password">
-                                <svg class="eye-open d-none" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
-                                <svg class="eye-closed" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 3 18 18M10.6 6.2A9.8 9.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a15 15 0 0 1-3.1 3.5M6.2 6.2C3.8 7.8 2.5 12 2.5 12s3.4 6 9.5 6c1 0 2-.2 2.8-.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                <x-admin.icon name="eye" size="md" class="eye-open d-none" />
+                                <x-admin.icon name="eye-off" size="md" class="eye-closed" />
                             </button>
                         </div>
                         <div class="invalid-feedback {{ $errors->has('password') ? 'd-block' : '' }}" id="password-feedback">{{ $errors->first('password') ?: 'Kata sandi wajib diisi.' }}</div>
@@ -68,10 +69,10 @@
                         <input class="form-check-input" id="remember" name="remember" type="checkbox" value="1" @checked(old('remember'))>
                         <label class="form-check-label" for="remember">Ingat saya</label>
                     </div>
-                    <button class="login-button" type="submit">Masuk ke Sistem <span aria-hidden="true">›</span></button>
+                    <button class="login-button" type="submit">Masuk ke Sistem <x-admin.icon name="arrow-right" size="sm" /></button>
                 </form>
 
-                <div class="access-note"><span aria-hidden="true">✓</span> Akses terbatas untuk Admin Bali Sunaran</div>
+                <div class="access-note"><x-admin.icon name="shield-check" size="sm" /> Akses terbatas untuk Admin Bali Sunaran</div>
             </div>
             <footer class="mobile-footer">© {{ now()->year }} SIPKBS · Bali Sunaran</footer>
         </section>

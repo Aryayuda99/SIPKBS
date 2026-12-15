@@ -8,11 +8,11 @@
     <div class="transaction-heading">
         <div><h2>Detail Pekerjaan</h2><p>{{ $pekerjaan->kode_pekerjaan }}</p></div>
         <div class="transaction-heading-actions">
-            @if (! $pekerjaan->pembayaran)<a class="button button-primary" href="{{ route('admin.pekerjaan.edit', $pekerjaan) }}">Edit Pekerjaan</a>@endif
-            <a class="button button-quiet" href="{{ route('admin.pekerjaan.index') }}">Kembali</a>
+            @if (! $pekerjaan->pembayaran)<a class="button button-primary" href="{{ route('admin.pekerjaan.edit', $pekerjaan) }}"><x-admin.icon name="pencil" size="sm" />Edit Pekerjaan</a>@endif
+            <a class="button button-quiet" href="{{ route('admin.pekerjaan.index') }}"><x-admin.icon name="arrow-left" size="sm" />Kembali</a>
         </div>
     </div>
-    @if (session('success')) <div class="transaction-alert transaction-alert--success" role="status">{{ session('success') }}</div> @endif
+    @if (session('success')) <div class="transaction-alert transaction-alert--success" role="status"><x-admin.icon name="circle-check" size="sm" /><span>{{ session('success') }}</span></div> @endif
     <section class="transaction-card transaction-detail-card">
         <div class="transaction-detail-header"><div><span class="transaction-eyebrow">PEKERJAAN</span><h3>{{ $pekerjaan->kode_pekerjaan }}</h3></div><span class="status-pill {{ strtolower($pekerjaan->status) === 'selesai' ? 'status-pill--complete' : 'status-pill--pending' }}">{{ $pekerjaan->status }}</span></div>
         <dl class="transaction-detail-grid">
@@ -35,7 +35,7 @@
                     <div><dt>Nominal</dt><dd>Rp{{ number_format((float) $pekerjaan->pembayaran->nominal_pembayaran, 0, ',', '.') }}</dd></div>
                     <div><dt>Metode</dt><dd>{{ $pekerjaan->pembayaran->metode_pembayaran }}</dd></div>
                     <div><dt>Sumber dana</dt><dd>{{ $pekerjaan->pembayaran->kode_akun_penerimaan === '101' ? 'Kas Tunai' : 'Bank Operasional' }}</dd></div>
-                    <div><dt>Bukti pembayaran</dt><dd>@if ($pekerjaan->pembayaran->bukti_pembayaran)<a href="{{ route('admin.pembayaran.bukti', $pekerjaan->pembayaran) }}" target="_blank" rel="noopener">Lihat bukti pembayaran</a>@else—@endif</dd></div>
+                    <div><dt>Bukti pembayaran</dt><dd>@if ($pekerjaan->pembayaran->bukti_pembayaran)<a href="{{ route('admin.pembayaran.bukti', $pekerjaan->pembayaran) }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px"><x-admin.icon name="external-link" size="xs" />Lihat bukti pembayaran</a>@else—@endif</dd></div>
                     <div class="transaction-detail-wide"><dt>Keterangan pembayaran</dt><dd>{{ $pekerjaan->pembayaran->keterangan ?: '—' }}</dd></div>
                 </dl>
             @else

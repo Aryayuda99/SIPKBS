@@ -7,10 +7,10 @@
 @section('content')
     <div class="transaction-heading">
         <div><h2>Tambah Pekerjaan</h2><p>Pekerjaan baru akan berstatus Dipesan sampai pembayaran diterima.</p></div>
-        <a class="button button-quiet" href="{{ route('admin.pekerjaan.index') }}">Kembali</a>
+        <a class="button button-quiet" href="{{ route('admin.pekerjaan.index') }}"><x-admin.icon name="arrow-left" size="sm" />Kembali</a>
     </div>
     @if ($errors->any())
-        <div class="transaction-alert transaction-alert--error" role="alert"><strong>Periksa kembali data berikut.</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+        <div class="transaction-alert transaction-alert--error" role="alert"><x-admin.icon name="triangle-alert" size="sm" /><div><strong>Periksa kembali data berikut.</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>
     @endif
     <section class="transaction-card transaction-form-card">
         <form action="{{ route('admin.pekerjaan.store') }}" method="POST">
@@ -37,7 +37,7 @@
                 <label class="transaction-field transaction-field--wide">Catatan tambahan (opsional)<textarea name="keterangan" rows="3">{{ old('keterangan') }}</textarea></label>
             </div>
             <div class="transaction-form-note">Status pekerjaan ditetapkan sistem sebagai <strong>Dipesan</strong>. Pencatatan pembayaran dan jurnal dilakukan melalui modul Pembayaran.</div>
-            <div class="transaction-form-actions"><a class="button button-quiet" href="{{ route('admin.pekerjaan.index') }}">Batal</a><button class="button button-primary" type="submit">Simpan Pekerjaan</button></div>
+            <div class="transaction-form-actions"><a class="button button-quiet" href="{{ route('admin.pekerjaan.index') }}">Batal</a><button class="button button-primary" type="submit"><x-admin.icon name="save" size="sm" />Simpan Pekerjaan</button></div>
         </form>
     </section>
     <script>

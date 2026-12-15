@@ -7,35 +7,38 @@
 
 @section('content')
     <nav class="transaction-tabs" aria-label="Jenis transaksi">
-        <span class="transaction-tab is-active" aria-current="page">Pekerjaan</span>
+        <span class="transaction-tab is-active" aria-current="page"><x-admin.icon name="clipboard-list" size="sm" class="icon-active-fill" />Pekerjaan</span>
         @if (Route::has('admin.pembayaran.index'))
-            <a class="transaction-tab" href="{{ route('admin.pembayaran.index') }}">Pembayaran</a>
+            <a class="transaction-tab" href="{{ route('admin.pembayaran.index') }}"><x-admin.icon name="wallet" size="sm" />Pembayaran</a>
         @else
-            <span class="transaction-tab is-disabled" aria-disabled="true">Pembayaran</span>
+            <span class="transaction-tab is-disabled" aria-disabled="true"><x-admin.icon name="wallet" size="sm" />Pembayaran</span>
         @endif
-        <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}">Pengeluaran</a>
-        <a class="transaction-tab" href="{{ route('admin.pendanaan.index') }}">Modal &amp; Pinjaman</a>
-        <a class="transaction-tab" href="{{ route('admin.transfer-kas-bank.index') }}">Transfer Antar Kas/Bank</a>
+        <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}"><x-admin.icon name="trending-down" size="sm" />Pengeluaran</a>
+        <a class="transaction-tab" href="{{ route('admin.pendanaan.index') }}"><x-admin.icon name="hand-coins" size="sm" />Modal &amp; Pinjaman</a>
+        <a class="transaction-tab" href="{{ route('admin.transfer-kas-bank.index') }}"><x-admin.icon name="arrow-left-right" size="sm" />Transfer Antar Kas/Bank</a>
     </nav>
 
     @if (session('success'))
-        <div class="transaction-alert transaction-alert--success" role="status">{{ session('success') }}</div>
+        <div class="transaction-alert transaction-alert--success" role="status"><x-admin.icon name="circle-check" size="sm" /><span>{{ session('success') }}</span></div>
     @endif
     @if (session('error'))
-        <div class="transaction-alert transaction-alert--error" role="alert">{{ session('error') }}</div>
+        <div class="transaction-alert transaction-alert--error" role="alert"><x-admin.icon name="triangle-alert" size="sm" /><span>{{ session('error') }}</span></div>
     @endif
 
     @if ($errors->any())
         <div class="transaction-alert transaction-alert--error" role="alert">
-            <strong>Periksa kembali data pekerjaan.</strong>
-            <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            <x-admin.icon name="triangle-alert" size="sm" />
+            <div>
+                <strong>Periksa kembali data pekerjaan.</strong>
+                <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
         </div>
     @endif
 
     <section class="transaction-card transaction-work-card" aria-label="Daftar pekerjaan">
         <div class="transaction-toolbar">
             <form class="transaction-search" action="{{ route('admin.pekerjaan.index') }}" method="GET">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+                <x-admin.icon name="search" size="sm" />
                 <input id="work-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari ID atau nama pelanggan..." aria-label="Cari kode pekerjaan atau nama pelanggan">
                 @foreach (['status', 'tanggal_mulai', 'tanggal_selesai'] as $filterName)
                     @if (! empty($filters[$filterName])) <input type="hidden" name="{{ $filterName }}" value="{{ $filters[$filterName] }}"> @endif
@@ -44,15 +47,15 @@
 
             <div class="transaction-toolbar-actions">
                 <button class="button button-quiet transaction-filter-button" type="button" data-open-modal="work-filter-modal">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg>
+                    <x-admin.icon name="filter" size="sm" />
                     Filter
                     @if (($filters['status'] ?? '') !== '' || ($filters['tanggal_mulai'] ?? '') !== '' || ($filters['tanggal_selesai'] ?? '') !== '')
                         <span class="filter-active-dot" aria-label="Filter aktif"></span>
                     @endif
-                    <svg class="transaction-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+                    <x-admin.icon name="chevron-down" size="xs" class="transaction-chevron" />
                 </button>
                 <button class="button button-primary" type="button" data-open-modal="work-create-modal">
-                    <span class="button-plus" aria-hidden="true">+</span>Tambah Pekerjaan
+                    <x-admin.icon name="plus" size="sm" />Tambah Pekerjaan
                 </button>
             </div>
         </div>
@@ -86,14 +89,14 @@
                                         data-proof-url="{{ $item->pembayaran?->bukti_pembayaran ? route('admin.pembayaran.bukti', $item->pembayaran) : '' }}"
                                         data-costs="{{ $item->pembayaran?->biayaOtomatis->map(fn ($cost) => ['jenis' => $cost->jenis_biaya, 'nominal' => (float) $cost->nominal_biaya])->values()->toJson() ?? '[]' }}"
                                         aria-label="Lihat detail {{ $item->kode_pekerjaan }}">
-                                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+                                        <x-admin.icon name="eye" size="sm" />
                                         Detail
                                     </button>
                                     @if (! $item->pembayaran)
                                         <form class="transaction-delete-form" action="{{ route('admin.pekerjaan.destroy', $item) }}" method="POST" onsubmit="return confirm('Hapus pekerjaan ini?')">
                                             @csrf @method('DELETE')
                                             <button class="transaction-icon-action transaction-icon-action--danger" type="submit" aria-label="Hapus {{ $item->kode_pekerjaan }}" title="Hapus pekerjaan">
-                                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>
+                                                <x-admin.icon name="trash-2" size="sm" />
                                             </button>
                                         </form>
                                     @endif
@@ -113,7 +116,7 @@
         <section class="transaction-modal transaction-modal--create" role="dialog" aria-modal="true" aria-labelledby="work-create-title">
             <header class="transaction-modal-header">
                 <div><span class="transaction-eyebrow">BALI SUNARAN</span><h2 id="work-create-title">Tambah Pekerjaan</h2></div>
-                <button class="transaction-modal-close" type="button" data-close-modal aria-label="Tutup">×</button>
+                <button class="transaction-modal-close" type="button" data-close-modal aria-label="Tutup"><x-admin.icon name="x" size="sm" /></button>
             </header>
             <form action="{{ route('admin.pekerjaan.store') }}" method="POST">
                 @csrf
@@ -168,7 +171,7 @@
                 </div>
                 <footer class="transaction-modal-footer">
                     <button class="button button-quiet" type="button" data-close-modal>Batal</button>
-                    <button class="button button-primary" type="submit">Simpan Pekerjaan</button>
+                    <button class="button button-primary" type="submit"><x-admin.icon name="save" size="sm" />Simpan Pekerjaan</button>
                 </footer>
             </form>
         </section>
@@ -178,7 +181,7 @@
         <section class="transaction-modal transaction-modal--filter" role="dialog" aria-modal="true" aria-labelledby="work-filter-title">
             <header class="transaction-modal-header">
                 <div><span class="transaction-eyebrow">BALI SUNARAN</span><h2 id="work-filter-title">Filter Pekerjaan</h2></div>
-                <button class="transaction-modal-close" type="button" data-close-modal aria-label="Tutup">×</button>
+                <button class="transaction-modal-close" type="button" data-close-modal aria-label="Tutup"><x-admin.icon name="x" size="sm" /></button>
             </header>
             <form action="{{ route('admin.pekerjaan.index') }}" method="GET">
                 @if (! empty($filters['search']))<input type="hidden" name="search" value="{{ $filters['search'] }}">@endif
@@ -207,7 +210,7 @@
         <section class="transaction-modal transaction-modal--detail" role="dialog" aria-modal="true" aria-labelledby="work-detail-title">
             <header class="transaction-modal-header">
                 <div><span class="transaction-eyebrow">BALI SUNARAN</span><h2 id="work-detail-title">Detail Pekerjaan</h2></div>
-                <button class="transaction-modal-close" type="button" data-close-modal aria-label="Tutup">×</button>
+                <button class="transaction-modal-close" type="button" data-close-modal aria-label="Tutup"><x-admin.icon name="x" size="sm" /></button>
             </header>
             <div class="transaction-detail-hero">
                 <div><span id="detail-status" class="status-pill status-pill--pending">Dipesan</span><h3 id="detail-code">—</h3><p id="detail-customer">—</p></div>
@@ -230,8 +233,8 @@
             </div>
             <footer class="transaction-modal-footer">
                 <button class="button button-quiet" type="button" data-close-modal>Tutup</button>
-                <a class="button button-quiet" id="detail-proof-link" href="#" target="_blank" rel="noopener" hidden>Lihat Bukti Pembayaran</a>
-                <a class="button button-primary" id="detail-edit-link" href="#">Ubah Pekerjaan</a>
+                <a class="button button-quiet" id="detail-proof-link" href="#" target="_blank" rel="noopener" hidden><x-admin.icon name="external-link" size="sm" />Lihat Bukti Pembayaran</a>
+                <a class="button button-primary" id="detail-edit-link" href="#"><x-admin.icon name="pencil" size="sm" />Ubah Pekerjaan</a>
             </footer>
         </section>
     </div>
