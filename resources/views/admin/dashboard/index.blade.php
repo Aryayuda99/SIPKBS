@@ -32,23 +32,23 @@
 
     <section class="dashboard-kpis" aria-label="Ringkasan keuangan {{ $periodLabel }}">
         <article class="kpi-card">
-            <span class="kpi-icon kpi-icon--green" aria-hidden="true">↗</span>
+            <span class="kpi-icon kpi-icon--green" aria-hidden="true"><x-admin.icon name="trending-up" size="lg" /></span>
             <div><p>Total Pemasukan</p><strong>{{ $formatRupiah($income) }}</strong><small class="trend {{ $incomeChange !== null && $incomeChange < 0 ? 'trend--down' : 'trend--up' }}">{{ $formatChange($incomeChange) }}</small></div>
         </article>
         <article class="kpi-card">
-            <span class="kpi-icon kpi-icon--red" aria-hidden="true">↘</span>
+            <span class="kpi-icon kpi-icon--red" aria-hidden="true"><x-admin.icon name="trending-down" size="lg" /></span>
             <div><p>Total Pengeluaran</p><strong>{{ $formatRupiah($expense) }}</strong><small class="trend {{ $expenseChange !== null && $expenseChange > 0 ? 'trend--down' : 'trend--up' }}">{{ $formatChange($expenseChange) }}</small></div>
         </article>
         <article class="kpi-card">
-            <span class="kpi-icon kpi-icon--blue" aria-hidden="true">⌁</span>
+            <span class="kpi-icon kpi-icon--blue" aria-hidden="true"><x-admin.icon name="wallet" size="lg" /></span>
             <div><p>Laba Bersih</p><strong>{{ $formatRupiah($netProfit) }}</strong><small class="trend {{ $profitChange !== null && $profitChange < 0 ? 'trend--down' : 'trend--up' }}">{{ $formatChange($profitChange) }}</small></div>
         </article>
         <article class="kpi-card">
-            <span class="kpi-icon kpi-icon--orange" aria-hidden="true">▣</span>
+            <span class="kpi-icon kpi-icon--orange" aria-hidden="true"><x-admin.icon name="banknote" size="lg" /></span>
             <div><p>Saldo Kas Tunai</p><strong>{{ $formatRupiah($cashBalance) }}</strong><small>Akun 101 · saldo jurnal</small></div>
         </article>
         <article class="kpi-card">
-            <span class="kpi-icon kpi-icon--navy" aria-hidden="true">♧</span>
+            <span class="kpi-icon kpi-icon--navy" aria-hidden="true"><x-admin.icon name="landmark" size="lg" /></span>
             <div><p>Bank Operasional</p><strong>{{ $formatRupiah($bankBalance) }}</strong><small>Akun 102 · saldo jurnal</small></div>
         </article>
     </section>
@@ -63,7 +63,7 @@
                         <option value="6" @selected($months === 6)>6 Bulan</option>
                         <option value="12" @selected($months === 12)>12 Bulan</option>
                     </select>
-                    <svg class="chart-period-chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+                    <x-admin.icon name="chevron-down" size="xs" class="chart-period-chevron" />
                 </form>
             </header>
             <div class="chart-legend"><span><i class="legend-dot legend-dot--income"></i>Pemasukan</span><span><i class="legend-dot legend-dot--expense"></i>Pengeluaran</span></div>
@@ -89,7 +89,7 @@
         <article class="dashboard-card work-summary-card">
             <header class="card-heading">
                 <div><h3>Ringkasan Pekerjaan</h3><p>{{ $monthLabel }}</p></div>
-                <span class="summary-icon" aria-hidden="true">▣</span>
+                <span class="summary-icon" aria-hidden="true"><x-admin.icon name="clipboard-list" size="md" /></span>
             </header>
             <div class="work-summary-content">
                 <div class="work-total">
@@ -104,7 +104,7 @@
             </div>
             <footer class="summary-footer">
                 <span class="trend {{ $jobChange !== null && $jobChange < 0 ? 'trend--down' : 'trend--up' }}">{{ $formatChange($jobChange) }}</span>
-                <a href="#">Lihat pekerjaan <span aria-hidden="true">›</span></a>
+                <a href="{{ route('admin.pekerjaan.index') }}">Lihat pekerjaan <x-admin.icon name="chevron-right" size="xs" /></a>
             </footer>
         </article>
     </section>
@@ -113,12 +113,12 @@
         <article class="dashboard-card list-card">
             <header class="card-heading">
                 <div><h3>Pekerjaan Terbaru</h3><p>Pekerjaan yang baru ditambahkan</p></div>
-                <a class="card-link" href="#">Lihat Semua <span aria-hidden="true">›</span></a>
+                <a class="card-link" href="{{ route('admin.pekerjaan.index') }}">Lihat Semua <x-admin.icon name="chevron-right" size="xs" /></a>
             </header>
             <div class="dashboard-list">
                 @forelse ($recentJobs as $job)
                     <div class="job-list-row">
-                        <span class="row-icon row-icon--blue" aria-hidden="true">▣</span>
+                        <span class="row-icon row-icon--blue" aria-hidden="true"><x-admin.icon name="clipboard-list" size="sm" /></span>
                         <div class="row-main"><strong>{{ $job->nama_pelanggan ?? 'Pelanggan' }}</strong><small>{{ $job->kode_pekerjaan }} · Jasa Kuras Limbah</small></div>
                         <div class="row-meta"><strong>{{ $formatRupiah($job->nilai_jasa) }}</strong><span class="status-pill {{ $job->status === 'Selesai' ? 'status-pill--complete' : 'status-pill--pending' }}">{{ $job->status }}</span></div>
                     </div>
@@ -131,12 +131,12 @@
         <article class="dashboard-card list-card">
             <header class="card-heading">
                 <div><h3>Transaksi Terbaru</h3><p>Aktivitas keuangan terkini</p></div>
-                <a class="card-link" href="#">Lihat Semua <span aria-hidden="true">›</span></a>
+                <a class="card-link" href="{{ route('admin.riwayat.index') }}">Lihat Semua <x-admin.icon name="chevron-right" size="xs" /></a>
             </header>
             <div class="dashboard-list">
                 @forelse ($recentTransactions as $transaction)
                     <div class="transaction-list-row">
-                        <span class="row-icon {{ $transaction->amount < 0 ? 'row-icon--red' : 'row-icon--green' }}" aria-hidden="true">{{ $transaction->amount < 0 ? '↘' : '↗' }}</span>
+                        <span class="row-icon {{ $transaction->amount < 0 ? 'row-icon--red' : 'row-icon--green' }}" aria-hidden="true"><x-admin.icon :name="$transaction->amount < 0 ? 'trending-down' : 'trending-up'" size="sm" /></span>
                         <div class="row-main"><strong>{{ $transaction->title }}</strong><small>{{ $transaction->date_label }} · {{ $transaction->account }}</small></div>
                         <strong class="transaction-amount {{ $transaction->amount < 0 ? 'transaction-amount--negative' : 'transaction-amount--positive' }}">{{ $transaction->amount < 0 ? '−' : '+' }}{{ $formatRupiah(abs($transaction->amount)) }}</strong>
                     </div>

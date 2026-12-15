@@ -7,21 +7,24 @@
 
 @section('content')
     <nav class="transaction-tabs" aria-label="Jenis transaksi">
-        <a class="transaction-tab" href="{{ route('admin.pekerjaan.index') }}">Pekerjaan</a>
-        <span class="transaction-tab is-active" aria-current="page">Pembayaran</span>
-        <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}">Pengeluaran</a>
-        <a class="transaction-tab" href="{{ route('admin.pendanaan.index') }}">Modal &amp; Pinjaman</a>
-        <a class="transaction-tab" href="{{ route('admin.transfer-kas-bank.index') }}">Transfer Antar Kas/Bank</a>
+        <a class="transaction-tab" href="{{ route('admin.pekerjaan.index') }}"><x-admin.icon name="clipboard-list" size="sm" />Pekerjaan</a>
+        <span class="transaction-tab is-active" aria-current="page"><x-admin.icon name="wallet" size="sm" class="icon-active-bold" />Pembayaran</span>
+        <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}"><x-admin.icon name="trending-down" size="sm" />Pengeluaran</a>
+        <a class="transaction-tab" href="{{ route('admin.pendanaan.index') }}"><x-admin.icon name="hand-coins" size="sm" />Modal &amp; Pinjaman</a>
+        <a class="transaction-tab" href="{{ route('admin.transfer-kas-bank.index') }}"><x-admin.icon name="arrow-left-right" size="sm" />Transfer Antar Kas/Bank</a>
     </nav>
 
     @if ($errors->any())
         <div class="transaction-alert transaction-alert--error" role="alert">
-            <strong>Periksa kembali data pembayaran.</strong>
-            <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            <x-admin.icon name="triangle-alert" size="sm" />
+            <div>
+                <strong>Periksa kembali data pembayaran.</strong>
+                <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
         </div>
     @endif
 
-    @if (session('success'))<div class="transaction-alert transaction-alert--success" role="status">{{ session('success') }}</div>@endif
+    @if (session('success'))<div class="transaction-alert transaction-alert--success" role="status"><x-admin.icon name="circle-check" size="sm" /><span>{{ session('success') }}</span></div>@endif
 
     <form class="payment-page" id="payment-form" action="{{ Route::has('admin.pembayaran.store') ? route('admin.pembayaran.store') : '#' }}" method="POST" enctype="multipart/form-data" data-payment-form data-store-available="{{ Route::has('admin.pembayaran.store') ? 'true' : 'false' }}">
         @if (Route::has('admin.pembayaran.store')) @csrf @endif
@@ -43,7 +46,7 @@
                 <label class="transaction-field">Nama Pelanggan<input id="payment-customer" type="text" value="" placeholder="Otomatis dari pekerjaan" readonly></label>
                 <label class="transaction-field">Nilai Jasa<input id="payment-service-value" type="text" value="" placeholder="Otomatis dari pekerjaan" readonly></label>
             </div>
-            <div class="payment-notice" role="status"><span aria-hidden="true">◷</span><div><strong>Belum pernah dicatat sebagai pembayaran</strong><p>Sistem memeriksa pekerjaan untuk mencegah transaksi ganda.</p></div></div>
+            <div class="payment-notice" role="status"><x-admin.icon name="clock" size="md" /><div><strong>Belum pernah dicatat sebagai pembayaran</strong><p>Sistem memeriksa pekerjaan untuk mencegah transaksi ganda.</p></div></div>
         </section>
 
         <section class="transaction-card payment-card" aria-labelledby="payment-detail-heading">
@@ -67,10 +70,10 @@
                     <label for="payment-proof">Upload Bukti Pembayaran</label>
                     <div class="payment-upload" data-upload-zone>
                         <input class="payment-upload__input" id="payment-proof" type="file" name="bukti_pembayaran" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" required data-proof-input>
-                        <span class="payment-upload__icon" aria-hidden="true">↑</span>
+                        <span class="payment-upload__icon" aria-hidden="true"><x-admin.icon name="upload" size="lg" /></span>
                         <span class="payment-upload__copy"><strong>Klik untuk unggah</strong> atau tarik file ke sini<small>PNG, JPG, atau PDF (maks. 5 MB)</small></span>
                     </div>
-                    <div class="payment-file" data-file-preview hidden><span data-file-name></span><button class="payment-file__replace" type="button" data-replace-file>Ganti</button><button class="payment-file__remove" type="button" data-remove-file>Hapus</button></div>
+                    <div class="payment-file" data-file-preview hidden><span data-file-name></span><button class="payment-file__replace" type="button" data-replace-file><x-admin.icon name="pencil" size="xs" />Ganti</button><button class="payment-file__remove" type="button" data-remove-file><x-admin.icon name="trash-2" size="xs" />Hapus</button></div>
                     <small class="transaction-field-error" data-file-error hidden>Pilih file PNG, JPG/JPEG, atau PDF maksimal 5 MB.</small>
                     @error('bukti_pembayaran')<small class="transaction-field-error">{{ $message }}</small>@enderror
                 </div>
@@ -96,13 +99,13 @@
         </section>
 
         <section class="transaction-card payment-card payment-journal" aria-labelledby="payment-journal-heading">
-            <header class="payment-journal-heading"><div><span class="payment-journal-icon" aria-hidden="true">▤</span><span><strong id="payment-journal-heading">Jurnal &amp; Perubahan Saldo</strong><small>Dibentuk otomatis saat pembayaran berhasil disimpan</small></span></div><span class="payment-balanced">Debit = Kredit</span></header>
+            <header class="payment-journal-heading"><div><span class="payment-journal-icon" aria-hidden="true"><x-admin.icon name="book-open" size="lg" /></span><span><strong id="payment-journal-heading">Jurnal &amp; Perubahan Saldo</strong><small>Dibentuk otomatis saat pembayaran berhasil disimpan</small></span></div><span class="payment-balanced"><x-admin.icon name="circle-check" size="xs" />Debit = Kredit</span></header>
             <div class="payment-journal-grid">
                 <div><strong>PENERIMAAN PEMBAYARAN</strong><b data-receipt-debit>Debit 101 · Kas Tunai</b><span data-receipt-credit>Kredit 401 · Pendapatan Jasa — Rp0</span></div>
                 <div><strong>BIAYA OTOMATIS</strong><b>Debit COA 501, 503, dan 502</b><span data-cost-credits>Kredit Kas Tunai sesuai sumber dana biaya</span></div>
             </div>
             <p class="payment-journal-note">Jurnal dibuat otomatis oleh sistem setelah pembayaran berhasil disimpan. Bagian ini hanya pratinjau, bukan input jurnal manual.</p>
-            <div class="payment-actions"><a class="button button-quiet" href="{{ route('admin.pekerjaan.index') }}" data-cancel-payment>Batal</a><button class="button button-primary" type="submit" data-submit-payment disabled @disabled(! Route::has('admin.pembayaran.store'))>Simpan Pembayaran</button></div>
+            <div class="payment-actions"><a class="button button-quiet" href="{{ route('admin.pekerjaan.index') }}" data-cancel-payment>Batal</a><button class="button button-primary" type="submit" data-submit-payment disabled @disabled(! Route::has('admin.pembayaran.store'))><x-admin.icon name="save" size="sm" />Simpan Pembayaran</button></div>
         </section>
     </form>
 @endsection
