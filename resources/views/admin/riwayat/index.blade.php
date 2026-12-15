@@ -9,7 +9,7 @@
     <section class="transaction-card history-filter-card" aria-label="Filter riwayat transaksi">
         <form class="history-filters" method="GET" action="{{ route('admin.riwayat.index') }}">
             <label class="history-search">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+                <x-admin.icon name="search" size="sm" />
                 <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari transaksi..." aria-label="Cari transaksi">
             </label>
             <select name="akun" aria-label="Filter kategori akun">
@@ -43,12 +43,12 @@
                 <option value="102" @selected(request('sumber') === '102')>102 — Bank Operasional</option>
             </select>
             <label class="history-date-filter" aria-label="Rentang tanggal">
-                <span aria-hidden="true">▦</span>
+                <x-admin.icon name="calendar" size="sm" />
                 <input type="date" name="dari" value="{{ request('dari') }}" aria-label="Tanggal mulai">
                 <span aria-hidden="true">–</span>
                 <input type="date" name="sampai" value="{{ request('sampai') }}" aria-label="Tanggal akhir">
             </label>
-            <button class="button button-primary history-filter-submit" type="submit">Terapkan</button>
+            <button class="button button-primary history-filter-submit" type="submit"><x-admin.icon name="filter" size="sm" />Terapkan</button>
         </form>
     </section>
 
@@ -68,7 +68,7 @@
                             <td><span class="history-type history-type--{{ \Illuminate\Support\Str::slug($item->jenis) }}">{{ $item->jenis }}</span></td>
                             <td>{{ $item->sumber_dana }}</td>
                             <td class="history-amount {{ (float) $item->nominal < 0 ? 'history-amount--out' : 'history-amount--in' }}">{{ (float) $item->nominal < 0 ? '−' : '+' }}Rp{{ number_format(abs((float) $item->nominal), 0, ',', '.') }}</td>
-                            <td><a class="history-detail-link" href="{{ route('admin.riwayat.index', array_merge(request()->query(), ['detail' => $item->key])) }}">◎ Detail</a></td>
+                            <td><a class="history-detail-link" href="{{ route('admin.riwayat.index', array_merge(request()->query(), ['detail' => $item->key])) }}"><x-admin.icon name="eye" size="sm" />Detail</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="8"><div class="transaction-empty"><strong>Tidak ada transaksi yang sesuai</strong><span>Ubah filter atau kata kunci untuk melihat transaksi lainnya.</span></div></td></tr>
@@ -90,10 +90,10 @@
             <section class="transaction-modal history-detail-modal" role="dialog" aria-modal="true" aria-labelledby="history-detail-title">
                 <header class="transaction-modal-header">
                     <div><span class="transaction-eyebrow">BALI SUNARAN</span><h2 id="history-detail-title">Detail Transaksi</h2></div>
-                    <a class="transaction-modal-close" href="{{ route('admin.riwayat.index', request()->except('detail')) }}" aria-label="Tutup">×</a>
+                    <a class="transaction-modal-close" href="{{ route('admin.riwayat.index', request()->except('detail')) }}" aria-label="Tutup"><x-admin.icon name="x" size="sm" /></a>
                 </header>
                 <div class="history-detail-summary">
-                    <span class="history-detail-icon {{ $signedAmount < 0 ? 'history-detail-icon--out' : 'history-detail-icon--in' }}">{{ $signedAmount < 0 ? '↓' : '↑' }}</span>
+                    <span class="history-detail-icon {{ $signedAmount < 0 ? 'history-detail-icon--out' : 'history-detail-icon--in' }}"><x-admin.icon :name="$signedAmount < 0 ? 'trending-down' : 'trending-up'" size="lg" /></span>
                     <strong>{{ $detail->keterangan }}</strong>
                     <small>{{ $detail->referensi }}</small>
                     <b class="{{ $signedAmount < 0 ? 'history-amount--out' : 'history-amount--in' }}">{{ $signedAmount < 0 ? '−' : '+' }}Rp{{ number_format(abs($signedAmount), 0, ',', '.') }}</b>
@@ -110,7 +110,7 @@
                         @endif
                         <div><dt>Bukti Transaksi</dt><dd>
                             @if ($detail->bukti)
-                                <a href="{{ route('admin.riwayat.proof', ['source' => $detail->sourceType, 'id' => $detail->sourceId]) }}" target="_blank" rel="noopener">Lihat bukti transaksi</a>
+                                <a href="{{ route('admin.riwayat.proof', ['source' => $detail->sourceType, 'id' => $detail->sourceId]) }}" target="_blank" rel="noopener"><x-admin.icon name="external-link" size="xs" />Lihat bukti transaksi</a>
                             @else
                                 —
                             @endif

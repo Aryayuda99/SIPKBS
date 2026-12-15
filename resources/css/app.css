@@ -71,6 +71,78 @@ body.login-page {
 .feature-card small { margin-top: 4px; color: rgba(255,255,255,.58); font-size: 9px; }
 .brand-footer { justify-content: space-between; gap: 16px; color: rgba(255,255,255,.55); font-size: 10px; }
 .brand-footer b { color: #e4b96e; }
+.brand-footer__credit { display: inline-flex; align-items: center; gap: 4px; }
+.brand-footer__heart { color: #e4b96e; }
+
+/* Lucide Icons system */
+.admin-icon,
+.lucide-icon {
+    display: inline-block;
+    flex-shrink: 0;
+    vertical-align: middle;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.admin-icon--xs { width: 14px; height: 14px; }
+.admin-icon--sm,
+.admin-icon--btn { width: 16px; height: 16px; }
+.admin-icon--md { width: 18px; height: 18px; }
+.admin-icon--nav { width: 19px; height: 19px; }
+.admin-icon--lg { width: 20px; height: 20px; }
+.admin-icon--xl { width: 22px; height: 22px; }
+svg.icon-active-fill,
+.sidebar-nav a.is-active svg.icon-active-fill,
+.sidebar-help.is-active svg.icon-active-fill,
+.transaction-tab.is-active svg.icon-active-fill,
+.report-tab.is-active svg.icon-active-fill,
+.settings-nav a.active svg.icon-active-fill {
+    fill: currentColor !important;
+}
+/* Cutout detail rules so solid active icons stay sharp & readable */
+svg.icon-active-fill.lucide-clipboard-list path:nth-of-type(n + 2),
+svg.icon-active-fill.lucide-history path:nth-of-type(3),
+svg.icon-active-fill.lucide-book-open path:nth-of-type(2),
+svg.icon-active-fill.lucide-circle-help path,
+svg.icon-active-fill.lucide-file-text path:nth-of-type(n + 2) {
+    fill: none !important;
+    stroke: var(--icon-cutout-color, #2b67de) !important;
+    stroke-width: 2.1 !important;
+}
+svg.icon-active-fill.lucide-settings circle,
+svg.icon-active-fill.lucide-banknote circle {
+    fill: var(--icon-cutout-color, #2b67de) !important;
+    stroke: var(--icon-cutout-color, #2b67de) !important;
+}
+svg.icon-active-fill.lucide-banknote path {
+    fill: none !important;
+    stroke: var(--icon-cutout-color, #2b67de) !important;
+    stroke-width: 2.4 !important;
+}
+svg.icon-active-fill.lucide-layers path:nth-of-type(n + 2) {
+    fill: none !important;
+    stroke-width: 2.4 !important;
+}
+svg.icon-active-fill.lucide-hand-coins path {
+    fill: none !important;
+    stroke-width: 2.3 !important;
+}
+svg.icon-active-bold,
+.sidebar-nav a.is-active svg.icon-active-bold,
+.sidebar-help.is-active svg.icon-active-bold,
+.transaction-tab.is-active svg.icon-active-bold,
+.report-tab.is-active svg.icon-active-bold,
+.settings-nav a.active svg.icon-active-bold,
+.sidebar-nav a.is-active svg.lucide:not(.icon-active-fill),
+.sidebar-help.is-active svg.lucide:not(.icon-active-fill),
+.transaction-tab.is-active svg.lucide:not(.icon-active-fill),
+.report-tab.is-active svg.lucide:not(.icon-active-fill),
+.settings-nav a.active svg.lucide:not(.icon-active-fill) {
+    stroke-width: 2.5 !important;
+}
+svg.icon-active-bold.lucide-chart-no-axes-combined path:not(:nth-of-type(4)) {
+    stroke-width: 3.3 !important;
+}
 
 .form-panel { display: flex; min-width: 0; align-items: center; justify-content: center; padding: 42px clamp(28px, 7vw, 108px); background: #f8faff; }
 .login-card { width: min(100%, 470px); padding: clamp(26px, 3.5vw, 42px); border: 1px solid #e5ebf3; border-radius: 18px; background: #fff; box-shadow: 0 16px 44px rgba(24, 49, 84, .09); }
@@ -85,7 +157,7 @@ body.login-page {
 .login-form .form-label { margin-bottom: 8px; color: #34445f; font-size: 11px; font-weight: 700; }
 .input-wrap { position: relative; display: flex; align-items: center; }
 .input-icon { position: absolute; z-index: 2; left: 14px; display: grid; color: #91a0b6; pointer-events: none; }
-.input-icon svg, .password-toggle svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.input-icon svg, .password-toggle svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
 .input-wrap .form-control { width: 100%; min-height: 48px; padding: 12px 44px 12px 43px; border: 1px solid #dce3ed; border-radius: 9px; background: #fff; color: #263750; font: inherit; font-size: 12px; box-shadow: 0 1px 2px rgba(25,45,75,.025); }
 .input-wrap .form-control::placeholder { color: #a2adbd; }
 .input-wrap .form-control:focus { border-color: #6d95eb; background: #fff; box-shadow: 0 0 0 3px rgba(36,96,213,.1); }
@@ -99,7 +171,7 @@ body.login-page {
 .login-button:hover { transform: translateY(-1px); background: linear-gradient(105deg, #1d53c1, #286bd9); box-shadow: 0 10px 22px rgba(37,94,208,.27); }
 .login-button span { font-size: 17px; font-weight: 400; line-height: 1; }
 .access-note { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 22px; padding-top: 19px; border-top: 1px solid #e9edf3; color: #8794a9; font-size: 9px; }
-.access-note span { color: #15956a; font-size: 14px; }
+.access-note span, .access-note .admin-icon { color: #15956a; }
 .login-alert { margin: -12px 0 22px; border-radius: 9px; font-size: 12px; }
 .invalid-feedback { font-size: 11px; }
 .login-field + .login-field { margin-top: 21px; }
@@ -150,19 +222,23 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .sidebar-nav { display: grid; gap: 5px; }
 .sidebar-nav a { display: flex; min-height: 47px; align-items: center; gap: 13px; padding: 0 13px; border-radius: 9px; color: #c2d0e5; font-size: 12px; text-decoration: none; transition: background .15s ease, color .15s ease; }
 .sidebar-nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
-.sidebar-nav a.is-active { background: linear-gradient(110deg, #2864dc, #3977e8); color: #fff; box-shadow: 0 5px 14px rgba(0,0,0,.12); }
-.nav-icon { display: inline-grid; width: 19px; place-items: center; font-size: 18px; line-height: 1; }
-.sidebar-help { margin-top: auto; padding: 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.07); text-align: center; }
-.help-icon { display: grid; width: 31px; height: 31px; margin: 0 auto 9px; place-items: center; border-radius: 8px; background: rgba(255,255,255,.13); font-size: 16px; }
+.sidebar-nav a.is-active { --icon-cutout-color: #2b67de; background: linear-gradient(110deg, #2864dc, #3977e8); color: #fff; box-shadow: 0 5px 14px rgba(0,0,0,.12); }
+.nav-icon { display: inline-grid; width: 20px; height: 20px; flex: 0 0 20px; place-items: center; line-height: 1; }
+.sidebar-help { margin-top: auto; padding: 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.07); text-align: center; transition: background .15s ease, border-color .15s ease; }
+.sidebar-help.is-active { border-color: rgba(114,166,255,.45); background: rgba(40,100,220,.26); }
+.sidebar-help.is-active .help-icon { --icon-cutout-color: #306de2; background: linear-gradient(110deg, #2864dc, #3977e8); color: #fff; }
+.sidebar-help.is-active a { color: #fff; }
+.help-icon { display: grid; width: 34px; height: 34px; margin: 0 auto 9px; place-items: center; border-radius: 9px; background: rgba(255,255,255,.13); color: #e4eeff; }
 .sidebar-help strong { color: #fff; font-size: 11px; }
 .sidebar-help p { margin: 8px 0 10px; color: #a9bad5; font-size: 10px; line-height: 1.55; }
-.sidebar-help a { color: #c7d9f6; font-size: 10px; font-weight: 700; text-decoration: none; }
+.sidebar-help a { display: inline-flex; align-items: center; gap: 4px; color: #c7d9f6; font-size: 10px; font-weight: 700; text-decoration: none; }
 .sidebar-user { display: flex; align-items: center; gap: 9px; margin-top: 14px; padding: 12px 0 0; border-top: 1px solid rgba(255,255,255,.1); }
 .avatar { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 10px; background: #e4ecff; color: #2863d9; font-size: 10px; font-weight: 800; }
 .sidebar-user strong { max-width: 145px; overflow: hidden; color: #fff; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-user small { margin-top: 4px; color: #91a8cb; font-size: 9px; }
 .sidebar-user form { margin-left: auto; }
-.sidebar-user button { border: 0; background: transparent; color: #adc0dc; font-size: 18px; cursor: pointer; }
+.sidebar-user button { display: inline-grid; width: 32px; height: 32px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #adc0dc; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.sidebar-user button:hover { background: rgba(255,255,255,.1); color: #fff; }
 .admin-main { min-height: 100vh; margin-left: 254px; }
 .admin-topbar { display: flex; min-height: 90px; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 31px; border-bottom: 1px solid #e7ecf4; background: #fff; }
 .breadcrumbs { display: flex; align-items: center; gap: 9px; color: #8d9bb1; font-size: 10px; }
@@ -203,7 +279,7 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .card-heading p { margin: 7px 0 0; color: #7d8ba1; font-size: 11px; }
 .chart-period-form { position: relative; display: flex; align-items: center; }
 .chart-period-form select { appearance: none; min-width: 94px; padding: 9px 30px 9px 12px; border: 1px solid #e1e7ef; border-radius: 8px; background: #fff; color: #566780; font: inherit; font-size: 11px; cursor: pointer; }
-.chart-period-form .chart-period-chevron { position: absolute; right: 9px; width: 14px; height: 14px; stroke: #77869e; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.chart-period-form .chart-period-chevron { position: absolute; right: 9px; width: 14px; height: 14px; color: #77869e; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .chart-legend { display: flex; justify-content: flex-end; gap: 15px; margin: 15px 6px 8px 0; color: #65748c; font-size: 11px; }
 .chart-legend > span, .work-status-list span { display: inline-flex; align-items: center; gap: 6px; }
 .legend-dot { display: inline-block; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; }
@@ -226,15 +302,19 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .work-summary-card { min-height: 270px; padding: 19px 21px 16px; }
 .summary-icon { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 10px; background: #edf3ff; color: #2869e5; font-size: 17px; }
 .work-summary-content { display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 143px; }
-.work-total { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.work-total strong { color: #1b2942; font-size: 23px; }
-.work-total span { color: #7d8ba1; font-size: 11px; }
+.work-total { display: flex; align-items: center; justify-content: center; }
+.work-total-chart { position: relative; display: grid; width: 92px; height: 92px; place-items: center; border-radius: 50%; background: conic-gradient(#f4a044 0 var(--jobs-booked-percent), #13a77a var(--jobs-booked-percent) 100%); }
+.work-total-chart::before { position: absolute; inset: 8px; border-radius: 50%; background: #fff; content: ''; }
+.work-total-chart--empty { background: #e8edf4; }
+.work-total-chart__value { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.work-total-chart__value strong { color: #1b2942; font-size: 23px; }
+.work-total-chart__value span { color: #7d8ba1; font-size: 11px; }
 .work-status-list { display: grid; gap: 13px; color: #65748c; font-size: 11px; }
 .work-status-list > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .work-status-list strong { color: #273650; font-size: 11px; }
 .summary-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid #edf1f6; font-size: 10px; }
 .summary-footer .trend { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.summary-footer a, .card-link { color: #2866df; font-size: 10px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.summary-footer a, .card-link { display: inline-flex; align-items: center; gap: 4px; color: #2866df; font-size: 10px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .list-card { min-height: 278px; padding: 19px 20px 9px; }
 .dashboard-list { margin-top: 12px; }
 .job-list-row, .transaction-list-row { display: flex; min-width: 0; min-height: 54px; align-items: center; gap: 10px; border-bottom: 1px solid #eef1f6; }
@@ -293,7 +373,8 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .transaction-pagination nav a, .transaction-pagination nav span[aria-current] { display: inline-grid; min-width: 29px; min-height: 29px; place-items: center; padding: 0 7px; border: 1px solid #e1e7ef; border-radius: 6px; color: #53637c; font-size: 9px; text-decoration: none; }
 .transaction-pagination nav span[aria-current] span { color: #fff; }
 .transaction-pagination nav span[aria-current] { border-color: #2d68dc; background: #2d68dc; }
-.transaction-alert { margin-bottom: 14px; padding: 11px 13px; border: 1px solid; border-radius: 9px; font-size: 10px; }
+.transaction-alert { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; padding: 11px 13px; border: 1px solid; border-radius: 9px; font-size: 10px; line-height: 1.5; }
+.transaction-alert > .admin-icon { margin-top: 1px; }
 .transaction-alert ul { margin: 7px 0 0; padding-left: 18px; }
 .transaction-alert--success { border-color: #b9e5d1; background: #eefaf4; color: #157a53; }
 .transaction-alert--error { border-color: #f0c9ce; background: #fff4f5; color: #a83443; }
@@ -340,7 +421,7 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .journal-toolbar-panel { display: flex; align-items: center; gap: 10px; padding: 13px; }
 .journal-quick-filter { display: grid; min-width: 0; flex: 1; grid-template-columns: minmax(180px, 1.5fr) minmax(150px, 1fr) minmax(135px, auto) auto; gap: 8px; }
 .journal-search { position: relative; display: flex; min-width: 0; align-items: center; }
-.journal-search svg, .journal-date-trigger svg, .journal-filter-button svg, .journal-export-actions svg { width: 15px; height: 15px; flex: 0 0 15px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.journal-search svg, .journal-date-trigger svg, .journal-filter-button svg, .journal-export-actions svg { width: 16px; height: 16px; flex: 0 0 16px; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
 .journal-search svg { position: absolute; left: 11px; color: #93a0b4; pointer-events: none; }
 .journal-search input, .journal-account-select, .journal-date-trigger { width: 100%; min-width: 0; min-height: 39px; padding: 8px 10px; border: 1px solid #e0e6ef; border-radius: 8px; background: #fff; color: #465772; font: inherit; font-size: 10px; }
 .journal-search input { padding-left: 34px; }
@@ -349,10 +430,8 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .journal-date-trigger svg { color: #7888a0; }
 .journal-date-trigger span { overflow: hidden; text-overflow: ellipsis; }
 .journal-filter-button { min-height: 39px; }
-.journal-filter-button svg { width: 14px; height: 14px; }
 .journal-export-actions { display: flex; flex: 0 0 auto; gap: 7px; }
 .journal-export-actions .button { min-height: 39px; white-space: nowrap; }
-.journal-export-actions svg { width: 14px; height: 14px; }
 .journal-table-panel { overflow: hidden; }
 .journal-table-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px 12px; }
 .journal-table-heading h2 { margin: 0; color: #1d2d49; font-size: 13px; font-weight: 700; }
@@ -423,22 +502,22 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 }
 
 /* Pekerjaan: toolbar, tabel, dan dialog pada halaman pencatatan transaksi. */
-.transaction-tabs { display: inline-flex; max-width: 100%; gap: 4px; margin: 0 0 16px; padding: 4px; overflow-x: auto; border: 1px solid #e5ebf3; border-radius: 10px; background: #fff; }
-.transaction-tab { flex: 0 0 auto; padding: 9px 15px; border-radius: 7px; color: #52627b; font-size: 10px; text-decoration: none; }
-.transaction-tab.is-active { background: #eaf1ff; color: #225ed1; font-weight: 700; }
+.transaction-tabs { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 4px; margin: 0 0 16px; padding: 4px; border: 1px solid #e5ebf3; border-radius: 10px; background: #fff; }
+.transaction-tab { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; padding: 9px 15px; border-radius: 7px; color: #52627b; font-size: 10px; text-decoration: none; }
+.transaction-tab.is-active { --icon-cutout-color: #eaf1ff; background: #eaf1ff; color: #225ed1; font-weight: 700; }
 .transaction-tab.is-disabled { color: #9aa6b8; }
 .transaction-work-card { overflow: visible; }
 .transaction-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 15px; }
 .transaction-toolbar-actions { display: flex; align-items: center; gap: 8px; }
 .transaction-toolbar-actions .button { white-space: nowrap; }
 .transaction-search { display: flex; width: auto; min-width: 0; min-height: 37px; flex: 1 1 260px; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #dfe6ef; border-radius: 8px; background: #fff; }
-.transaction-search svg, .transaction-detail-trigger svg { width: 15px; height: 15px; flex: 0 0 auto; stroke: currentColor; stroke-width: 1.7; }
+.transaction-search svg, .transaction-detail-trigger svg { width: 16px; height: 16px; flex: 0 0 auto; stroke: currentColor; stroke-width: 1.85; }
 .transaction-search svg { color: #91a0b5; }
 .transaction-search input { width: 100%; min-width: 0; border: 0; outline: 0; color: #263650; font: inherit; font-size: 10px; }
 .transaction-search input::placeholder { color: #9aa6b8; }
 .transaction-filter-button { min-width: 108px; }
-.transaction-filter-button svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.7; }
-.transaction-filter-button .transaction-chevron { width: 13px; height: 13px; flex: 0 0 13px; margin-left: auto; stroke-width: 1.8; }
+.transaction-filter-button svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.85; }
+.transaction-filter-button .transaction-chevron { width: 14px; height: 14px; flex: 0 0 14px; margin-left: auto; stroke-width: 1.85; }
 .filter-active-dot { width: 6px; height: 6px; border-radius: 50%; background: #2d68dc; }
 .button-plus { font-size: 17px; font-weight: 400; line-height: 1; }
 .transaction-work-table th { padding: 13px 11px; background: #fff; }
@@ -449,7 +528,7 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .transaction-detail-trigger { display: inline-flex; align-items: center; gap: 5px; padding: 5px 3px; border: 0; background: transparent; color: #1760d4; font: inherit; font-size: 9px; font-weight: 600; cursor: pointer; }
 .transaction-delete-form { display: inline-flex; }
 .transaction-icon-action--danger { width: 27px; height: 27px; border: 1px solid #f0cbd0; border-radius: 7px; background: #fff; color: #df5b63; }
-.transaction-icon-action--danger svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.7; }
+.transaction-icon-action--danger svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.85; }
 .transaction-empty { min-height: 115px; align-content: center; }
 .transaction-modal-backdrop[hidden] { display: none !important; }
 .transaction-modal-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 24px; background: rgba(17, 37, 69, .56); backdrop-filter: blur(3px); }
@@ -589,7 +668,7 @@ body.modal-open { overflow: hidden; }
 .payment-field--wide { grid-column: 1 / -1; }
 .payment-field-help { color: #8391a7; font-size: 10px; font-weight: 400; line-height: 1.5; }
 .payment-notice { display: flex; align-items: flex-start; gap: 12px; margin-top: 18px; padding: 13px 15px; border-radius: 9px; background: #fff7eb; color: #b86a17; }
-.payment-notice > span { font-size: 19px; line-height: 1; }
+.payment-notice > .admin-icon { margin-top: 1px; }
 .payment-notice strong { font-size: 11px; }
 .payment-notice p { margin: 4px 0 0; color: #c27c2d; font-size: 10px; }
 .transaction-alert--info { margin-bottom: 16px; border: 1px solid #dce7fc; border-radius: 9px; background: #eff5ff; color: #315caa; }
@@ -603,7 +682,7 @@ body.modal-open { overflow: hidden; }
 .payment-file { display: flex; align-items: center; gap: 12px; margin-top: 8px; color: #40516c; font-size: 11px; }
 .payment-file[hidden] { display: none; }
 .payment-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.payment-file button { padding: 2px; border: 0; background: none; color: #2866df; font: inherit; cursor: pointer; }
+.payment-file button { display: inline-flex; align-items: center; gap: 4px; padding: 2px; border: 0; background: none; color: #2866df; font: inherit; cursor: pointer; }
 .payment-file .payment-file__remove { color: #bd4650; }
 .payment-cost-list { margin-top: 5px; }
 .payment-cost-row { display: grid; grid-template-columns: minmax(220px, 1.4fr) minmax(150px, 1fr) minmax(170px, 1fr); align-items: end; gap: 18px; padding: 16px 0; border-bottom: 1px solid #edf1f6; }
@@ -620,11 +699,11 @@ body.modal-open { overflow: hidden; }
 .payment-cost-note { margin: 12px 0 0; color: #8391a7; font-size: 10px; }
 .payment-journal-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid #edf1f6; }
 .payment-journal-heading > div { display: flex; align-items: center; gap: 11px; }
-.payment-journal-icon { color: #2866df; font-size: 22px; }
+.payment-journal-icon { display: inline-grid; place-items: center; color: #2866df; }
 .payment-journal-heading strong, .payment-journal-heading small { display: block; }
 .payment-journal-heading strong { color: #273750; font-size: 13px; }
 .payment-journal-heading small { margin-top: 4px; color: #8795aa; font-size: 10px; }
-.payment-balanced { padding: 7px 10px; border-radius: 20px; background: #e8f7f0; color: #159768; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.payment-balanced { display: inline-flex; align-items: center; gap: 5px; padding: 7px 10px; border-radius: 20px; background: #e8f7f0; color: #159768; font-size: 10px; font-weight: 700; white-space: nowrap; }
 .payment-journal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
 .payment-journal-grid > div { display: grid; gap: 9px; padding: 14px; border: 1px solid #e6ebf3; border-radius: 9px; background: #f8faff; }
 .payment-journal-grid strong { color: #2866df; font-size: 10px; }
@@ -649,7 +728,8 @@ body.modal-open { overflow: hidden; }
 .expense-journal-lines > div > span { padding: 6px 9px; border-radius: 6px; background: #dff3e9; color: #168858; font-weight: 700; }
 .expense-journal-lines > div > strong { font-size: 11px; }
 .expense-frontend-note { margin: 15px 0 0; color: #8795aa; font-size: 10px; }
-.funding-accounting-note { margin-top: 18px; padding: 15px 18px; border-radius: 9px; background: #fff7eb; color: #c56b0b; }
+.funding-accounting-note { display: flex; align-items: flex-start; gap: 12px; margin-top: 18px; padding: 15px 18px; border-radius: 9px; background: #fff7eb; color: #c56b0b; }
+.funding-accounting-note > .admin-icon { margin-top: 1px; }
 .funding-accounting-note strong { font-size: 11px; }
 .funding-accounting-note p { margin: 5px 0 0; font-size: 10px; line-height: 1.5; }
 .funding-proof-field { margin-top: 20px; }
@@ -658,7 +738,7 @@ body.modal-open { overflow: hidden; }
 .history-filters > select, .history-search, .history-date-filter { min-width: 0; min-height: 42px; border: 1px solid #dfe6ef; border-radius: 8px; background: #fff; color: #53637c; }
 .history-filters > select { padding: 8px 11px; font: inherit; font-size: 11px; }
 .history-search { display: flex; align-items: center; gap: 10px; padding: 0 12px; }
-.history-search svg { width: 19px; height: 19px; flex: 0 0 auto; stroke: #8998ae; stroke-width: 1.8; }
+.history-search svg { width: 16px; height: 16px; flex: 0 0 auto; color: #8998ae; stroke: currentColor; stroke-width: 1.85; }
 .history-search input, .history-date-filter input { width: 100%; min-width: 0; border: 0; outline: 0; color: #53637c; font: inherit; font-size: 11px; background: transparent; }
 .history-search input::placeholder { color: #9aa6b8; }
 .history-date-filter { display: flex; align-items: center; gap: 6px; padding: 0 10px; }
@@ -694,7 +774,7 @@ body.modal-open { overflow: hidden; }
 .history-detail-body dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 10px; }
 .history-detail-body dt { color: #8795aa; }
 .history-detail-body dd { margin: 0; color: #273750; font-weight: 600; text-align: right; }
-.history-detail-body a { color: #2866df; text-decoration: none; }
+.history-detail-body a { display: inline-flex; align-items: center; gap: 5px; color: #2866df; text-decoration: none; }
 .history-detail-body h3 { margin: 20px 0 9px; color: #273750; font-size: 11px; }
 .history-journal-table-wrap { overflow-x: auto; }
 .history-journal-table { min-width: 440px; }
@@ -724,4 +804,173 @@ body.modal-open { overflow: hidden; }
     .payment-totals strong { font-size: 16px; }
     .payment-actions { flex-direction: column-reverse; }
     .payment-actions > * { justify-content: center; }
+}
+
+/* Typography scale harmonization (selaras dengan Laporan Keuangan & Pengaturan) */
+/* Login */
+.brand-lockup strong { font-size: 15.5px; }
+.brand-lockup small { font-size: 11.5px; }
+.brand-footer { font-size: 11px; }
+.login-brand strong { font-size: 15px; }
+.login-brand small { font-size: 11px; }
+.login-heading p { font-size: 12.5px; }
+.login-form .form-label { font-size: 12px; }
+.input-wrap .form-control { font-size: 12.5px; }
+.remember-check .form-check-label { font-size: 11.5px; }
+.login-button { font-size: 12.5px; }
+.access-note { font-size: 10.5px; }
+.login-alert { font-size: 12px; }
+.invalid-feedback { font-size: 11.5px; }
+.mobile-footer { font-size: 11px; }
+
+/* Sidebar & Topbar */
+.admin-brand strong { font-size: 14.5px; }
+.admin-brand small { font-size: 11px; }
+.sidebar-label { font-size: 10px; }
+.sidebar-nav a { font-size: 12.5px; font-weight: 500; }
+.sidebar-help strong { font-size: 12px; }
+.sidebar-help p { font-size: 11px; }
+.sidebar-help a { font-size: 11px; }
+.avatar { font-size: 11px; }
+.sidebar-user strong { font-size: 11px; }
+.sidebar-user small { font-size: 10px; }
+.breadcrumbs { font-size: 11px; }
+.page-heading h1 { font-size: 21px; }
+.page-heading p { font-size: 11.5px; }
+.topbar-user strong { font-size: 11.5px; }
+.topbar-user small { font-size: 10px; }
+
+/* Dashboard */
+.dashboard-heading-row h2 { font-size: 19px; }
+.dashboard-heading-row p { font-size: 12.5px; }
+.period-switch a { font-size: 11.5px; }
+.kpi-card p { font-size: 11.5px; }
+.kpi-card strong { font-size: clamp(15px, 1.3vw, 18px); }
+.kpi-card small { font-size: 10px; }
+.card-heading h3 { font-size: 14.5px; }
+.card-heading p { font-size: 11.5px; }
+.chart-period-form select { font-size: 11.5px; }
+.chart-legend, .work-status-list { font-size: 11.5px; }
+.work-status-list strong { font-size: 12px; }
+.chart-axis, .chart-month { font-size: 10.5px; }
+.work-total-chart__value span { font-size: 11.5px; }
+.summary-footer, .summary-footer a, .card-link { font-size: 11px; }
+.row-main strong { font-size: 12px; }
+.row-main small { font-size: 10.5px; }
+.row-meta > strong { font-size: 11.5px; }
+.status-pill { padding: 4px 9px; font-size: 10px; font-weight: 600; }
+.transaction-amount { font-size: 11.5px; font-weight: 600; }
+.empty-state { font-size: 11.5px; }
+
+/* Pencatatan Transaksi, Form, Tabel, Modal & Alert */
+.transaction-tabs { font-size: 11.5px; }
+.transaction-tab { padding: 9px 14px; font-size: 11.5px; }
+.transaction-heading h2 { font-size: 17px; }
+.transaction-heading p { font-size: 11.5px; }
+.button, .transaction-toolbar-actions .button, .transaction-modal-footer .button { font-size: 11.5px; }
+.transaction-search input { font-size: 12px; }
+.work-total-count { font-size: 10.5px; }
+.transaction-table, .transaction-work-table { font-size: 11.5px; }
+.transaction-table th, .transaction-work-table th { padding: 12px 13px; font-size: 10px; }
+.transaction-table td, .transaction-work-table td { padding: 12px 13px; font-size: 11.5px; }
+.transaction-work-table td:nth-child(2),
+.transaction-work-table td:nth-child(4),
+.transaction-work-table td:nth-child(5),
+.transaction-work-table td:nth-child(6) { white-space: nowrap; }
+.transaction-actions a, .transaction-link, .transaction-detail-trigger { font-size: 11.5px; }
+.transaction-empty { font-size: 11.5px; }
+.transaction-empty strong { font-size: 13px; }
+.transaction-pagination, .transaction-pagination nav a, .transaction-pagination nav span[aria-current] { font-size: 11px; }
+.transaction-alert { font-size: 12px; }
+.transaction-filter, .transaction-field { font-size: 11.5px; }
+.transaction-filter input, .transaction-filter select, .transaction-field input, .transaction-field select, .transaction-field textarea { font-size: 12px; }
+.transaction-form-note { font-size: 11px; }
+.transaction-detail-header h3, .transaction-payment-card h3 { font-size: 14px; }
+.transaction-eyebrow { font-size: 10px; }
+.transaction-detail-grid dt { font-size: 11px; }
+.transaction-detail-grid dd { font-size: 12px; }
+.transaction-modal-header h2 { font-size: 17px; }
+.transaction-address-toggle, .transaction-work-address-field { font-size: 10.5px; }
+.transaction-reset-link { font-size: 11px; }
+.transaction-detail-hero h3 { font-size: 16px; }
+.transaction-detail-hero p { font-size: 11.5px; }
+.transaction-detail-value small { font-size: 10px; }
+.transaction-detail-value strong { font-size: 17px; }
+.transaction-detail-columns h3 { font-size: 13.5px; }
+.transaction-modal-detail-grid dt, .transaction-modal-detail-grid dd { font-size: 12px; }
+.transaction-cost-list, .transaction-cost-list strong, .transaction-cost-list p, .transaction-cost-total, .transaction-work-net { font-size: 12px; }
+.transaction-modal-costs > small { font-size: 10.5px; }
+
+/* Pembayaran, Pengeluaran & Pendanaan */
+.payment-section-heading h2 { font-size: 16.5px; }
+.payment-section-heading p { font-size: 11.5px; }
+.payment-card .transaction-field { font-size: 11.5px; }
+.payment-card .transaction-field input, .payment-card .transaction-field select { font-size: 12.5px; }
+.payment-currency-input > span { font-size: 12px; }
+.payment-field-help, .payment-cost-note { font-size: 11px; }
+.payment-notice strong { font-size: 12px; }
+.payment-notice p { font-size: 11px; }
+.payment-upload__copy { font-size: 12px; }
+.payment-upload__copy small { font-size: 11px; }
+.payment-file { font-size: 11.5px; }
+.payment-cost-name strong { font-size: 12.5px; }
+.payment-cost-name small { font-size: 11px; }
+.payment-totals small { font-size: 11px; }
+.payment-totals strong { font-size: 19px; }
+.payment-journal-heading strong { font-size: 13.5px; }
+.payment-journal-heading small { font-size: 11px; }
+.payment-balanced { font-size: 11px; }
+.payment-journal-grid strong { font-size: 11px; }
+.payment-journal-grid b { font-size: 12px; }
+.payment-journal-grid span, .payment-journal-note { font-size: 11px; }
+.expense-account-preview > span, .expense-account-preview > small { font-size: 11px; }
+.expense-account-preview > strong { font-size: 12.5px; }
+.expense-journal-lines > div, .expense-journal-lines > div > strong { font-size: 12px; }
+.expense-frontend-note { font-size: 11px; }
+.funding-accounting-note strong { font-size: 12px; }
+.funding-accounting-note p { font-size: 11px; }
+
+/* Jurnal Umum */
+.journal-summary-card > span, .journal-summary-card small { font-size: 11px; }
+.journal-summary-card > strong { font-size: 18px; }
+.journal-search input, .journal-account-select, .journal-date-trigger { font-size: 11.5px; }
+.journal-table-heading h2 { font-size: 15px; }
+.journal-table-heading p { font-size: 11px; }
+.journal-table { min-width: 0; font-size: 11.5px; }
+.journal-table th { padding: 12px 13px; font-size: 10px; }
+.journal-table td { padding: 12px 13px; }
+.journal-table td:nth-child(1),
+.journal-table td:nth-child(2),
+.journal-table td:nth-child(4) { white-space: nowrap; }
+.journal-table td:nth-child(3),
+.journal-table td:nth-child(5) { white-space: normal; }
+.journal-account-code { padding: 4px 7px; font-size: 10px; }
+.journal-table tfoot th { padding: 12px 13px; font-size: 11.5px; }
+
+/* Riwayat Transaksi */
+.history-filters > select, .history-search input, .history-date-filter input { font-size: 11.5px; }
+.history-table { min-width: 0; font-size: 11.5px; }
+.history-table th, .history-table td { padding: 13px 13px; }
+.history-table td:nth-child(1),
+.history-table td:nth-child(2),
+.history-table td:nth-child(5),
+.history-table td:nth-child(6),
+.history-table td:nth-child(7),
+.history-table td:nth-child(8) { white-space: nowrap; }
+.history-table td:nth-child(3),
+.history-table td:nth-child(4) { white-space: normal; }
+.history-type { font-size: 10.5px; }
+.history-detail-link { font-size: 11.5px; }
+.history-detail-summary > strong { font-size: 14px; }
+.history-detail-summary > small { font-size: 11px; }
+.history-detail-summary > b { font-size: 20px; }
+.history-detail-body dl > div { font-size: 11.5px; }
+.history-detail-body h3 { font-size: 12.5px; }
+
+@media (max-width: 680px) {
+    .sidebar-nav a { font-size: 11.5px; }
+    .kpi-card strong { font-size: 14.5px; }
+    .kpi-card p { font-size: 11px; }
+    .kpi-card small { font-size: 10px; }
+    .transaction-amount { font-size: 10.5px; }
 }

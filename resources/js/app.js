@@ -1,4 +1,10 @@
+import { initLucideIcons } from './icons';
+
+window.initLucideIcons = initLucideIcons;
+
 document.addEventListener('DOMContentLoaded', () => {
+    initLucideIcons();
+
     const passwordToggle = document.querySelector('[data-password-toggle]');
     const passwordInput = document.querySelector('#password');
 

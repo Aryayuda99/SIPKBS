@@ -2,6 +2,6 @@
 
 <div class="breadcrumbs">
     <a href="{{ route('admin.index') }}">Beranda</a>
-    <span aria-hidden="true">›</span>
+    <x-admin.icon name="chevron-right" size="xs" />
     <span aria-current="page">{{ $current }}</span>
 </div>

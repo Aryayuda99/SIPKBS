@@ -26,7 +26,7 @@
             </div>
             <div class="journal-summary-card {{ $balanced ? 'journal-summary-card--balanced' : 'journal-summary-card--unbalanced' }}">
                 <span>Status Jurnal</span>
-                <strong><span aria-hidden="true">{{ $balanced ? '✓' : '!' }}</span>{{ $balanced ? 'Jurnal Seimbang' : 'Jurnal Tidak Seimbang' }}</strong>
+                <strong><span aria-hidden="true"><x-admin.icon :name="$balanced ? 'check' : 'triangle-alert'" size="xs" /></span>{{ $balanced ? 'Jurnal Seimbang' : 'Jurnal Tidak Seimbang' }}</strong>
                 <small>{{ $balanced ? 'Total debit dan kredit sesuai' : 'Periksa kembali pencatatan jurnal' }}</small>
             </div>
         </section>
@@ -34,7 +34,7 @@
         <section class="journal-toolbar-panel" aria-label="Pencarian dan ekspor jurnal">
             <form class="journal-quick-filter" action="{{ route('admin.jurnal.index') }}" method="GET">
                 <label class="journal-search" for="journal-search">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.2 4.2"/></svg>
+                    <x-admin.icon name="search" size="sm" />
                     <input id="journal-search" type="search" name="search" value="{{ $filters['search'] }}" placeholder="Cari nomor referensi...">
                 </label>
                 <select class="journal-account-select" name="akun" aria-label="Filter akun">
@@ -46,21 +46,21 @@
                 <input type="hidden" name="tanggal_awal" value="{{ $filters['tanggal_awal'] }}">
                 <input type="hidden" name="tanggal_akhir" value="{{ $filters['tanggal_akhir'] }}">
                 <button class="journal-date-trigger" type="button" data-open-modal="journal-filter-modal" aria-label="Pilih rentang tanggal">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17"/></svg>
+                    <x-admin.icon name="calendar" size="sm" />
                     <span>{{ $dateRangeLabel }}</span>
                 </button>
                 <button class="button button-primary journal-filter-button" type="button" data-open-modal="journal-filter-modal">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg>
+                    <x-admin.icon name="filter" size="sm" />
                     Filter
                 </button>
             </form>
 
             <div class="journal-export-actions">
                 <a class="button button-quiet" href="{{ route('admin.jurnal.export.pdf', request()->query()) }}" target="_blank" rel="noopener">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>Ekspor PDF
+                    <x-admin.icon name="download" size="sm" />Ekspor PDF
                 </a>
                 <a class="button button-quiet" href="{{ route('admin.jurnal.export.excel', request()->query()) }}">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>Ekspor Excel
+                    <x-admin.icon name="download" size="sm" />Ekspor Excel
                 </a>
             </div>
         </section>
@@ -114,7 +114,7 @@
         <section class="transaction-modal transaction-modal--filter" role="dialog" aria-modal="true" aria-labelledby="journal-filter-title">
             <header class="transaction-modal-header">
                 <div><span class="transaction-eyebrow">BALI SUNARAN</span><h2 id="journal-filter-title">Filter Jurnal Umum</h2></div>
-                <button class="transaction-modal-close" type="button" data-close-modal aria-label="Tutup">×</button>
+                <button class="transaction-modal-close" type="button" data-close-modal aria-label="Tutup"><x-admin.icon name="x" size="sm" /></button>
             </header>
             <form action="{{ route('admin.jurnal.index') }}" method="GET">
                 <div class="transaction-modal-body transaction-filter-modal-body">

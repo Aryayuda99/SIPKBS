@@ -7,11 +7,11 @@
 @section('content')
     <div class="transaction-heading">
         <div><h2>Edit Pekerjaan</h2><p>{{ $pekerjaan->kode_pekerjaan }} · {{ $pekerjaan->pelanggan?->nama_pelanggan }}</p></div>
-        <a class="button button-quiet" href="{{ route('admin.pekerjaan.show', $pekerjaan) }}">Kembali ke detail</a>
+        <a class="button button-quiet" href="{{ route('admin.pekerjaan.show', $pekerjaan) }}"><x-admin.icon name="arrow-left" size="sm" />Kembali ke detail</a>
     </div>
-    @if (session('error')) <div class="transaction-alert transaction-alert--error" role="alert">{{ session('error') }}</div> @endif
+    @if (session('error')) <div class="transaction-alert transaction-alert--error" role="alert"><x-admin.icon name="triangle-alert" size="sm" /><span>{{ session('error') }}</span></div> @endif
     @if ($errors->any())
-        <div class="transaction-alert transaction-alert--error" role="alert"><strong>Periksa kembali data berikut.</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+        <div class="transaction-alert transaction-alert--error" role="alert"><x-admin.icon name="triangle-alert" size="sm" /><div><strong>Periksa kembali data berikut.</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div></div>
     @endif
     <section class="transaction-card transaction-form-card">
         <form action="{{ route('admin.pekerjaan.update', $pekerjaan) }}" method="POST">
@@ -27,7 +27,7 @@
                 <label class="transaction-field transaction-field--wide">Catatan tambahan<textarea name="keterangan" rows="3">{{ old('keterangan', $pekerjaan->keterangan) }}</textarea></label>
             </div>
             <p class="transaction-form-note">Data pelanggan dan status tidak dapat diubah dari form ini. Perubahan nilai jasa hanya tersedia sebelum pembayaran tercatat.</p>
-            <div class="transaction-form-actions"><a class="button button-quiet" href="{{ route('admin.pekerjaan.show', $pekerjaan) }}">Batal</a><button class="button button-primary" type="submit">Simpan Perubahan</button></div>
+            <div class="transaction-form-actions"><a class="button button-quiet" href="{{ route('admin.pekerjaan.show', $pekerjaan) }}">Batal</a><button class="button button-primary" type="submit"><x-admin.icon name="save" size="sm" />Simpan Perubahan</button></div>
         </form>
     </section>
 @endsection

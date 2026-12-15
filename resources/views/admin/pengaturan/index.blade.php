@@ -50,8 +50,8 @@
 
     .settings-nav a span:first-child { display: inline-flex; align-items: center; gap: 10px; }
     .settings-nav-icon { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 7px; color: #68778f; font-size: 15px; }
-    .settings-nav a.active .settings-nav-icon { background: #dce8ff; color: #2864dc; }
-    .settings-nav-arrow { color: #9aa7ba; font-size: 18px; line-height: 1; }
+    .settings-nav a.active .settings-nav-icon { --icon-cutout-color: #dce8ff; background: #dce8ff; color: #2864dc; }
+    .settings-nav-arrow { display: inline-grid; place-items: center; color: #9aa7ba; line-height: 1; }
 
     .settings-panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding-bottom: 17px; margin-bottom: 18px; border-bottom: 1px solid #edf1f6; }
     .settings-panel-heading h2 { margin: 0 0 5px; }
@@ -101,7 +101,10 @@
     }
 
     .settings-btn {
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
         border: 0;
         border-radius: 8px;
         padding: 11px 17px;
@@ -207,10 +210,17 @@
     }
 
     .settings-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
         padding: 12px 15px;
         border-radius: 8px;
         margin-bottom: 18px;
         font-size: 13px;
+    }
+
+    .settings-alert > .admin-icon {
+        margin-top: 2px;
     }
 
     .settings-alert.success {
@@ -287,24 +297,29 @@
 
 @if(session('success'))
     <div class="settings-alert success">
-        {{ session('success') }}
+        <x-admin.icon name="circle-check" size="sm" />
+        <span>{{ session('success') }}</span>
     </div>
 @endif
 
 @if(session('error'))
     <div class="settings-alert error">
-        {{ session('error') }}
+        <x-admin.icon name="triangle-alert" size="sm" />
+        <span>{{ session('error') }}</span>
     </div>
 @endif
 
 @if($errors->any())
     <div class="settings-alert error">
-        <strong>Periksa kembali data yang dimasukkan:</strong>
-        <ul>
-            @foreach($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
+        <x-admin.icon name="triangle-alert" size="sm" />
+        <div>
+            <strong>Periksa kembali data yang dimasukkan:</strong>
+            <ul>
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
     </div>
 @endif
 
@@ -314,17 +329,17 @@
 
         <a href="{{ route('admin.pengaturan.index', ['tab' => 'akun']) }}"
            class="{{ $tab === 'akun' ? 'active' : '' }}">
-            <span><span class="settings-nav-icon" aria-hidden="true">▤</span>Akun Admin</span><span class="settings-nav-arrow" aria-hidden="true">›</span>
+            <span><span class="settings-nav-icon" aria-hidden="true"><x-admin.icon name="user" size="sm" :class="$tab === 'akun' ? 'icon-active-fill' : ''" /></span>Akun Admin</span><span class="settings-nav-arrow" aria-hidden="true"><x-admin.icon name="chevron-right" size="xs" /></span>
         </a>
 
         <a href="{{ route('admin.pengaturan.index', ['tab' => 'coa']) }}"
            class="{{ $tab === 'coa' ? 'active' : '' }}">
-            <span><span class="settings-nav-icon" aria-hidden="true">▣</span>Chart of Accounts</span><span class="settings-nav-arrow" aria-hidden="true">›</span>
+            <span><span class="settings-nav-icon" aria-hidden="true"><x-admin.icon name="layers" size="sm" :class="$tab === 'coa' ? 'icon-active-fill' : ''" /></span>Chart of Accounts</span><span class="settings-nav-arrow" aria-hidden="true"><x-admin.icon name="chevron-right" size="xs" /></span>
         </a>
 
         <a href="{{ route('admin.pengaturan.index', ['tab' => 'biaya']) }}"
            class="{{ $tab === 'biaya' ? 'active' : '' }}">
-            <span><span class="settings-nav-icon" aria-hidden="true">⚙</span>Aturan Biaya Otomatis</span><span class="settings-nav-arrow" aria-hidden="true">›</span>
+            <span><span class="settings-nav-icon" aria-hidden="true"><x-admin.icon name="settings" size="sm" :class="$tab === 'biaya' ? 'icon-active-fill' : ''" /></span>Aturan Biaya Otomatis</span><span class="settings-nav-arrow" aria-hidden="true"><x-admin.icon name="chevron-right" size="xs" /></span>
         </a>
     </aside>
 
@@ -360,8 +375,8 @@
 
                 <div class="settings-profile-form-actions">
                     <button type="button" class="settings-btn settings-btn-secondary" data-profile-cancel @if($errors->has('name')) @else hidden @endif>Batal</button>
-                    <button type="button" class="settings-btn" data-profile-edit @if($errors->has('name')) hidden @endif>✎ &nbsp;Edit</button>
-                    <button type="submit" class="settings-btn" data-profile-save @if(!$errors->has('name')) hidden @endif>Simpan</button>
+                    <button type="button" class="settings-btn" data-profile-edit @if($errors->has('name')) hidden @endif><x-admin.icon name="pencil" size="sm" />Edit</button>
+                    <button type="submit" class="settings-btn" data-profile-save @if(!$errors->has('name')) hidden @endif><x-admin.icon name="save" size="sm" />Simpan</button>
                 </div>
             </form>
         @endif
@@ -419,15 +434,15 @@
 
             <div class="settings-cost-list">
                 @foreach ([
-                    ['type' => 'Upah Pekerja', 'hint' => 'Persentase dari nilai jasa', 'icon' => '▣', 'fallback' => 30, 'unit' => '%'],
-                    ['type' => 'Pembuangan Limbah', 'hint' => 'Biaya tetap per pekerjaan', 'icon' => '▦', 'fallback' => 150000, 'unit' => 'Rp'],
-                    ['type' => 'Uang Makan', 'hint' => 'Biaya tetap per pekerjaan', 'icon' => '▤', 'fallback' => 50000, 'unit' => 'Rp'],
+                    ['type' => 'Upah Pekerja', 'hint' => 'Persentase dari nilai jasa', 'icon' => 'users', 'fallback' => 30, 'unit' => '%'],
+                    ['type' => 'Pembuangan Limbah', 'hint' => 'Biaya tetap per pekerjaan', 'icon' => 'truck', 'fallback' => 150000, 'unit' => 'Rp'],
+                    ['type' => 'Uang Makan', 'hint' => 'Biaya tetap per pekerjaan', 'icon' => 'utensils', 'fallback' => 50000, 'unit' => 'Rp'],
                 ] as $item)
                     @php($setting = $pengaturanBiaya->get($item['type']))
                     <div class="settings-cost-row">
-                        <div class="settings-cost-description"><span class="settings-cost-icon" aria-hidden="true">{{ $item['icon'] }}</span><span><strong>{{ $item['type'] }}</strong><small>{{ $item['hint'] }}</small></span></div>
+                        <div class="settings-cost-description"><span class="settings-cost-icon" aria-hidden="true"><x-admin.icon :name="$item['icon']" size="md" /></span><span><strong>{{ $item['type'] }}</strong><small>{{ $item['hint'] }}</small></span></div>
                         <span class="settings-cost-value">{{ $item['unit'] }} {{ number_format((float) ($setting?->nilai ?? $item['fallback']), 0, ',', '.') }}</span>
-                        <button type="button" class="settings-btn settings-btn-secondary settings-btn-small" data-cost-rule-edit data-type="{{ $item['type'] }}" data-value="{{ $setting?->nilai ?? $item['fallback'] }}">Edit</button>
+                        <button type="button" class="settings-btn settings-btn-secondary settings-btn-small" data-cost-rule-edit data-type="{{ $item['type'] }}" data-value="{{ $setting?->nilai ?? $item['fallback'] }}"><x-admin.icon name="pencil" size="xs" />Edit</button>
                     </div>
                 @endforeach
             </div>
@@ -435,13 +450,13 @@
 
             <div class="transaction-modal-backdrop" id="settings-cost-modal" data-modal @if($errors->hasAny(['jenis_biaya', 'nilai'])) data-open-on-load="true" @endif hidden>
                 <section class="transaction-modal" role="dialog" aria-modal="true" aria-labelledby="settings-cost-modal-title">
-                    <header class="transaction-modal-header"><div><h3 id="settings-cost-modal-title">Edit Aturan Biaya</h3><p>Ubah nilai default biaya otomatis.</p></div><button type="button" class="settings-btn settings-btn-secondary settings-btn-small" data-close-modal aria-label="Tutup">Tutup</button></header>
+                    <header class="transaction-modal-header"><div><h3 id="settings-cost-modal-title">Edit Aturan Biaya</h3><p>Ubah nilai default biaya otomatis.</p></div><button type="button" class="transaction-modal-close" data-close-modal aria-label="Tutup"><x-admin.icon name="x" size="sm" /></button></header>
                     <form method="POST" action="{{ route('admin.pengaturan.biaya.store') }}" class="transaction-modal-body">
                         @csrf
                         <div class="settings-form-group"><label for="settings-cost-type">Jenis Biaya</label><input id="settings-cost-edit-type" type="hidden" name="jenis_biaya" disabled><select id="settings-cost-type" name="jenis_biaya" required><option value="">Pilih jenis biaya</option>@foreach(['Upah Pekerja', 'Pembuangan Limbah', 'Uang Makan'] as $type)<option value="{{ $type }}" @selected(old('jenis_biaya') === $type)>{{ $type }}</option>@endforeach</select>@error('jenis_biaya')<small class="settings-errors">{{ $message }}</small>@enderror</div>
                         <div class="settings-form-group"><label for="settings-cost-value">Nilai</label><input id="settings-cost-value" type="number" name="nilai" value="{{ old('nilai') }}" min="0" max="9999999999999.99" step="0.01" required>@error('nilai')<small class="settings-errors">{{ $message }}</small>@enderror</div>
                         <small class="settings-description">Upah Pekerja disimpan sebagai persentase (maksimal 100%). Dua jenis lainnya disimpan sebagai biaya tetap rupiah.</small>
-                        <div class="settings-modal-actions"><button type="button" class="settings-btn settings-btn-secondary" data-close-modal>Batal</button><button type="submit" class="settings-btn">Simpan Perubahan</button></div>
+                        <div class="settings-modal-actions"><button type="button" class="settings-btn settings-btn-secondary" data-close-modal>Batal</button><button type="submit" class="settings-btn"><x-admin.icon name="save" size="sm" />Simpan Perubahan</button></div>
                     </form>
                 </section>
             </div>
