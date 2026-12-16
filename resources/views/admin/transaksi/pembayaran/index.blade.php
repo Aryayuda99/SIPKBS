@@ -38,7 +38,7 @@
                     <select name="pekerjaan_id" id="payment-work" required @disabled(count($pekerjaanBelumDibayar ?? []) === 0)>
                         <option value="">{{ count($pekerjaanBelumDibayar ?? []) === 0 ? 'Data pekerjaan belum tersedia' : 'Pilih ID pekerjaan' }}</option>
                         @foreach (($pekerjaanBelumDibayar ?? []) as $pekerjaan)
-                            <option value="{{ $pekerjaan->id_pekerjaan }}" data-code="{{ $pekerjaan->kode_pekerjaan }}" data-customer="{{ $pekerjaan->pelanggan?->nama_pelanggan ?? 'Pelanggan tidak tersedia' }}" data-value="{{ (float) $pekerjaan->nilai_jasa }}" @selected(old('pekerjaan_id') == $pekerjaan->id_pekerjaan)>{{ $pekerjaan->kode_pekerjaan }}</option>
+                            <option value="{{ $pekerjaan->id_pekerjaan }}" data-code="{{ $pekerjaan->kode_pekerjaan }}" data-customer="{{ $pekerjaan->pelanggan?->nama_pelanggan ?? 'Pelanggan tidak tersedia' }}" data-value="{{ (float) $pekerjaan->nilai_jasa }}" @selected(old('pekerjaan_id') == $pekerjaan->id_pekerjaan)>{{ $pekerjaan->kode_pekerjaan }} — {{ $pekerjaan->pelanggan?->nama_pelanggan ?? 'Pelanggan tidak tersedia' }}</option>
                         @endforeach
                     </select>
                     @error('pekerjaan_id')<small class="transaction-field-error">{{ $message }}</small>@enderror
