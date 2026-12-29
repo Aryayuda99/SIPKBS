@@ -18,12 +18,14 @@ class BiayaOtomatisPembayaran extends Model
         'jenis_biaya',
         'nominal_biaya',
         'kode_akun_pengeluaran',
+        'tanggal_pembayaran',
     ];
 
     protected function casts(): array
     {
         return [
             'nominal_biaya' => 'decimal:2',
+            'tanggal_pembayaran' => 'date',
         ];
     }
 

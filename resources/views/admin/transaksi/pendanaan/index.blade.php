@@ -25,6 +25,7 @@
 
         <form data-funding-form action="{{ route('admin.pendanaan.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
+            <input type="hidden" name="kunci_permohonan" value="{{ $kunciPermohonan }}">
             <div class="payment-fields payment-fields--three expense-fields">
                 <label class="transaction-field">Tanggal Transaksi
                     <input type="date" name="tanggal_transaksi" value="{{ old('tanggal_transaksi', now()->toDateString()) }}" required>
@@ -70,11 +71,11 @@
             </section>
 
             <div class="transaction-field expense-proof-field funding-proof-field">
-                <label for="funding-proof">Bukti Transaksi</label>
+                <label for="funding-proof">Bukti Transaksi (Opsional)</label>
                 <div class="payment-upload">
-                    <input class="payment-upload__input" id="funding-proof" type="file" name="bukti_transaksi" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" required data-funding-proof>
+                    <input class="payment-upload__input" id="funding-proof" type="file" name="bukti_transaksi" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" data-funding-proof>
                     <span class="payment-upload__icon" aria-hidden="true"><x-admin.icon name="upload" size="lg" /></span>
-                    <span class="payment-upload__copy"><strong>Klik untuk unggah</strong> atau tarik file ke sini<small data-funding-file-label>PNG, JPG, atau PDF (maks. 5 MB)</small></span>
+                    <span class="payment-upload__copy"><strong>Klik untuk unggah</strong> atau tarik file ke sini<small data-funding-file-label>PNG, JPG, atau PDF (opsional, maks. 5 MB)</small></span>
                 </div>
             </div>
 

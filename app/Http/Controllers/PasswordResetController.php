@@ -38,11 +38,22 @@ class PasswordResetController extends Controller
             ->withErrors(['email' => 'Email tidak ditemukan atau tautan reset belum dapat dikirim. Coba beberapa saat lagi.']);
     }
 
-    public function showResetForm(Request $request, string $token): View
+    public function showResetForm(Request $request, string $token): View|RedirectResponse
     {
+        $email = trim((string) $request->query('email', ''));
+        $user = $email !== '' ? User::query()->where('email', $email)->first() : null;
+
+        if ($user === null || ! Password::broker()->tokenExists($user, $token)) {
+            return redirect()
+                ->route('password.request')
+                ->withErrors([
+                    'email' => 'Tautan reset kata sandi tidak valid atau sudah kedaluwarsa. Silakan ajukan permintaan baru.',
+                ]);
+        }
+
         return view('auth.reset-password', [
             'token' => $token,
-            'email' => (string) $request->query('email', ''),
+            'email' => $email,
         ]);
     }
 

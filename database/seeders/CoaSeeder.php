@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Coa;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -67,5 +68,13 @@ class CoaSeeder extends Seeder
                 ]
             );
         }
+
+        // Nonaktifkan akun legacy di luar 7 COA tetap bila dijalankan pada database lama.
+        DB::table('coa')
+            ->whereNotIn('kode_coa', Coa::SYSTEM_ACCOUNT_CODES)
+            ->update([
+                'is_active' => false,
+                'updated_at' => $now,
+            ]);
     }
 }

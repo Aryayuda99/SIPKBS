@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class TransaksiPendanaan extends Model
@@ -12,12 +13,14 @@ class TransaksiPendanaan extends Model
     protected $primaryKey = 'id_transaksi_pendanaan';
 
     protected $fillable = [
+        'kunci_permohonan',
         'tanggal_transaksi',
         'jenis_transaksi',
         'nominal_transaksi',
         'kode_akun_kas_bank',
         'keterangan',
         'bukti_transaksi',
+        'created_by',
     ];
 
     protected function casts(): array
@@ -26,6 +29,11 @@ class TransaksiPendanaan extends Model
             'tanggal_transaksi' => 'date',
             'nominal_transaksi' => 'decimal:2',
         ];
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by', 'id');
     }
 
     public function jurnal(): HasOne

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePendanaanRequest;
 use App\Models\Coa;
+use App\Models\TransaksiPendanaan;
 use App\Services\PendanaanService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PendanaanController extends Controller
@@ -50,15 +52,34 @@ class PendanaanController extends Controller
             ->orderBy('kode_coa')
             ->get(['id_coa', 'kode_coa', 'nama_akun']);
 
-        return view('admin.transaksi.pendanaan.index', compact('jenisTransaksi', 'akunKasBank'));
+        $oldKey = old('kunci_permohonan');
+        if ($oldKey && TransaksiPendanaan::query()->where('kunci_permohonan', $oldKey)->exists()) {
+            $oldKey = null;
+        }
+
+        $kunciPermohonan = $oldKey ?: (string) Str::uuid();
+
+        return view('admin.transaksi.pendanaan.index', compact('jenisTransaksi', 'akunKasBank', 'kunciPermohonan'));
     }
 
     public function store(StorePendanaanRequest $request, PendanaanService $service): RedirectResponse
     {
-        $service->store($request->validated(), $request->file('bukti_transaksi'));
+        $data = $request->validated();
+        $data['created_by'] = $request->user()?->id;
+
+        $service->store($data, $request->file('bukti_transaksi'));
 
         return redirect()
             ->route('admin.pendanaan.index')
             ->with('success', 'Transaksi pendanaan berhasil disimpan dan jurnal telah dibuat.');
+    }
+
+    public function destroy(TransaksiPendanaan $pendanaan, PendanaanService $service): RedirectResponse
+    {
+        $service->delete($pendanaan);
+
+        return redirect()
+            ->route('admin.riwayat.index')
+            ->with('success', 'Transaksi pendanaan berhasil dihapus dan jurnal terkait telah di-rollback.');
     }
 }

@@ -6,9 +6,9 @@ use App\Models\Coa;
 use App\Models\Pekerjaan;
 use App\Models\Pembayaran;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
@@ -17,25 +17,22 @@ class PembayaranService
 {
     private const ALLOWED_SOURCE_ACCOUNTS = ['101', '102'];
 
+    private const ALLOWED_PAYMENT_METHODS = ['Tunai', 'Transfer'];
+
     public function __construct(
         private readonly JurnalService $jurnalService,
         private readonly SaldoKasBankService $saldoKasBankService,
-        private readonly BiayaOtomatisService $biayaOtomatisService
+        private readonly BiayaOtomatisService $biayaOtomatisService,
+        private readonly BuktiTransaksiStorage $buktiStorage
     ) {}
 
-    public function store(array $data, UploadedFile $proof): Pembayaran
+    public function store(array $data, ?UploadedFile $proof = null): Pembayaran
     {
         $path = null;
 
         try {
-            $path = $proof->storeAs(
-                'pembayaran/'.now()->format('Y/m'),
-                Str::uuid().'.'.$proof->extension(),
-                'public',
-            );
-
-            if (! $path) {
-                throw new RuntimeException('Bukti pembayaran gagal disimpan.');
+            if ($proof !== null) {
+                $path = $this->buktiStorage->store($proof, 'pembayaran');
             }
 
             return DB::transaction(function () use ($data, $path): Pembayaran {
@@ -69,10 +66,17 @@ class PembayaranService
                 }
 
                 /*
-                 * 3. Validasi akun penerimaan pendapatan dan satu akun sumber pembayaran biaya otomatis.
+                 * 3. Validasi metode pembayaran, akun penerimaan pendapatan, dan satu akun sumber pembayaran biaya otomatis.
                  */
                 $sourceAccount = (string) $data['kode_akun_penerimaan'];
                 $costAccount = (string) ($data['kode_akun_biaya'] ?? $sourceAccount);
+                $paymentMethod = (string) ($data['metode_pembayaran'] ?? ($sourceAccount === '101' ? 'Tunai' : 'Transfer'));
+
+                if (! in_array($paymentMethod, self::ALLOWED_PAYMENT_METHODS, true)) {
+                    throw ValidationException::withMessages([
+                        'metode_pembayaran' => 'Metode pembayaran hanya boleh Tunai atau Transfer.',
+                    ]);
+                }
 
                 $this->assertActiveCashBankAccount($sourceAccount, 'kode_akun_penerimaan');
                 $this->assertActiveCashBankAccount($costAccount, 'kode_akun_biaya');
@@ -108,16 +112,20 @@ class PembayaranService
                     );
                 }
 
+                $createdBy = $data['created_by'] ?? Auth::id();
+                $paymentDate = Carbon::parse($data['tanggal_pembayaran'])->toDateString();
+
                 /*
                  * 6. Simpan data pembayaran.
                  */
                 $payment = $work->pembayaran()->create([
                     'tanggal_pembayaran' => $data['tanggal_pembayaran'],
                     'nominal_pembayaran' => $work->nilai_jasa,
-                    'metode_pembayaran' => $sourceAccount === '101' ? 'Tunai' : 'Transfer',
+                    'metode_pembayaran' => $paymentMethod,
                     'kode_akun_penerimaan' => $sourceAccount,
                     'bukti_pembayaran' => $path,
                     'keterangan' => $data['keterangan'] ?? null,
+                    'created_by' => $createdBy,
                 ]);
 
                 /*
@@ -130,6 +138,7 @@ class PembayaranService
                         'jenis_biaya' => $jenisBiaya,
                         'nominal_biaya' => $nominalBiaya,
                         'kode_akun_pengeluaran' => $costAccount,
+                        'tanggal_pembayaran' => $paymentDate,
                     ]);
 
                     if ($firstBiayaId === null) {
@@ -143,7 +152,7 @@ class PembayaranService
                 $this->jurnalService->createJournal(
                     sumberTransaksi: 'Pembayaran',
                     sumberTransaksiId: $payment->id_pembayaran,
-                    date: $data['tanggal_pembayaran'],
+                    date: $paymentDate,
                     description: 'Pendapatan jasa pembayaran pekerjaan '.$work->kode_pekerjaan,
                     lines: [
                         [
@@ -163,6 +172,7 @@ class PembayaranService
                     legacyForeignKeys: [
                         'id_pembayaran' => $payment->id_pembayaran,
                     ],
+                    createdBy: $createdBy,
                 );
 
                 /*
@@ -172,7 +182,7 @@ class PembayaranService
                     $this->jurnalService->createJournal(
                         sumberTransaksi: 'Pembayaran',
                         sumberTransaksiId: $payment->id_pembayaran,
-                        date: $data['tanggal_pembayaran'],
+                        date: $paymentDate,
                         description: 'Invoice biaya otomatis pekerjaan '.$work->kode_pekerjaan.' (Upah Pekerja, Uang Makan, Pembuangan Limbah)',
                         lines: [
                             [
@@ -192,6 +202,7 @@ class PembayaranService
                         legacyForeignKeys: [
                             'id_biaya_otomatis' => $firstBiayaId,
                         ],
+                        createdBy: $createdBy,
                     );
                 }
 
@@ -205,12 +216,60 @@ class PembayaranService
                 return $payment;
             }, attempts: 3);
         } catch (Throwable $exception) {
-            if ($path !== null) {
-                Storage::disk('public')->delete($path);
-            }
+            $this->buktiStorage->delete($path);
 
             throw $exception;
         }
+    }
+
+    /**
+     * Membatalkan transaksi pembayaran secara atomik (rollback):
+     * menghapus jurnal pendapatan & biaya otomatis, menghapus rincian biaya otomatis,
+     * mengembalikan status pekerjaan menjadi Dipesan, dan menghapus bukti pembayaran.
+     */
+    public function delete(Pembayaran $pembayaran): void
+    {
+        $proofPath = null;
+
+        DB::transaction(function () use ($pembayaran, &$proofPath): void {
+            $lockedPayment = Pembayaran::query()
+                ->whereKey($pembayaran->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedWork = Pekerjaan::query()
+                ->whereKey($lockedPayment->id_pekerjaan)
+                ->lockForUpdate()
+                ->first();
+
+            $biayaIds = $lockedPayment->biayaOtomatis()
+                ->lockForUpdate()
+                ->pluck('id_biaya_otomatis')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+
+            $this->jurnalService->rollbackBySource(
+                sumberTransaksi: 'Pembayaran',
+                sumberTransaksiId: (int) $lockedPayment->id_pembayaran,
+                legacyColumnMatches: [
+                    'id_pembayaran' => (int) $lockedPayment->id_pembayaran,
+                    'id_biaya_otomatis' => $biayaIds,
+                ],
+                errorField: 'transaksi',
+            );
+
+            $lockedPayment->biayaOtomatis()->delete();
+            $proofPath = $lockedPayment->bukti_pembayaran;
+            $lockedPayment->delete();
+
+            if ($lockedWork !== null) {
+                $lockedWork->update([
+                    'status' => 'Dipesan',
+                ]);
+            }
+        }, attempts: 3);
+
+        $this->buktiStorage->delete($proofPath);
     }
 
     private function assertActiveCashBankAccount(string $accountCode, string $field): void

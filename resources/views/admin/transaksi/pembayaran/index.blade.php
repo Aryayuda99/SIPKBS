@@ -61,6 +61,13 @@
                     <small id="payment-amount-error" class="transaction-field-error" data-amount-error hidden>Nominal pembayaran wajib lebih dari nol.</small>
                     @error('nominal_pembayaran')<small class="transaction-field-error">{{ $message }}</small>@enderror
                 </label>
+                <label class="transaction-field">Metode Pembayaran
+                    <select name="metode_pembayaran" id="payment-method" required>
+                        <option value="Tunai" @selected(old('metode_pembayaran', 'Tunai') === 'Tunai')>Tunai</option>
+                        <option value="Transfer" @selected(old('metode_pembayaran') === 'Transfer')>Transfer</option>
+                    </select>
+                    @error('metode_pembayaran')<small class="transaction-field-error">{{ $message }}</small>@enderror
+                </label>
                 <label class="transaction-field">Sumber Penerimaan
                     <select name="kode_akun_penerimaan" id="payment-source" required>
                         <option value="">Pilih sumber penerimaan</option>
@@ -72,11 +79,11 @@
                 </label>
                 <label class="transaction-field payment-field--wide">Keterangan<input type="text" name="keterangan" value="{{ old('keterangan') }}" maxlength="255" placeholder="Keterangan tambahan (opsional)">@error('keterangan')<small class="transaction-field-error">{{ $message }}</small>@enderror</label>
                 <div class="transaction-field payment-field--wide">
-                    <label for="payment-proof">Upload Bukti Pembayaran</label>
+                    <label for="payment-proof">Upload Bukti Pembayaran (Opsional)</label>
                     <div class="payment-upload" data-upload-zone>
-                        <input class="payment-upload__input" id="payment-proof" type="file" name="bukti_pembayaran" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" required data-proof-input>
+                        <input class="payment-upload__input" id="payment-proof" type="file" name="bukti_pembayaran" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" data-proof-input>
                         <span class="payment-upload__icon" aria-hidden="true"><x-admin.icon name="upload" size="lg" /></span>
-                        <span class="payment-upload__copy"><strong>Klik untuk unggah</strong> atau tarik file ke sini<small>PNG, JPG, atau PDF (maks. 5 MB)</small></span>
+                        <span class="payment-upload__copy"><strong>Klik untuk unggah</strong> atau tarik file ke sini<small>PNG, JPG, atau PDF (opsional, maks. 5 MB)</small></span>
                     </div>
                     <div class="payment-file" data-file-preview hidden><span data-file-name></span><button class="payment-file__replace" type="button" data-replace-file><x-admin.icon name="pencil" size="xs" />Ganti</button><button class="payment-file__remove" type="button" data-remove-file><x-admin.icon name="trash-2" size="xs" />Hapus</button></div>
                     <small class="transaction-field-error" data-file-error hidden>Pilih file PNG, JPG/JPEG, atau PDF maksimal 5 MB.</small>

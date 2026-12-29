@@ -135,10 +135,11 @@
             </header>
             <div class="dashboard-list">
                 @forelse ($recentTransactions as $transaction)
+                    @php($isTransfer = (bool) ($transaction->is_transfer ?? false))
                     <div class="transaction-list-row">
-                        <span class="row-icon {{ $transaction->amount < 0 ? 'row-icon--red' : 'row-icon--green' }}" aria-hidden="true"><x-admin.icon :name="$transaction->amount < 0 ? 'trending-down' : 'trending-up'" size="sm" /></span>
+                        <span class="row-icon {{ $isTransfer ? 'row-icon--blue' : ($transaction->amount < 0 ? 'row-icon--red' : 'row-icon--green') }}" aria-hidden="true"><x-admin.icon :name="$isTransfer ? 'arrow-left-right' : ($transaction->amount < 0 ? 'trending-down' : 'trending-up')" size="sm" /></span>
                         <div class="row-main"><strong>{{ $transaction->title }}</strong><small>{{ $transaction->date_label }} · {{ $transaction->account }}</small></div>
-                        <strong class="transaction-amount {{ $transaction->amount < 0 ? 'transaction-amount--negative' : 'transaction-amount--positive' }}">{{ $transaction->amount < 0 ? '−' : '+' }}{{ $formatRupiah(abs($transaction->amount)) }}</strong>
+                        <strong class="transaction-amount {{ $isTransfer ? '' : ($transaction->amount < 0 ? 'transaction-amount--negative' : 'transaction-amount--positive') }}" @if ($isTransfer) style="color:#2866df" @endif>{{ $isTransfer ? '⇄ ' : ($transaction->amount < 0 ? '−' : '+') }}{{ $formatRupiah(abs($transaction->amount)) }}</strong>
                     </div>
                 @empty
                     <p class="empty-state">Belum ada transaksi yang tercatat di jurnal.</p>

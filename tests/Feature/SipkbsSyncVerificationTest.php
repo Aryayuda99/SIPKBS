@@ -26,6 +26,7 @@ class SipkbsSyncVerificationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
         Storage::fake('public');
         $this->seed(DatabaseSeeder::class);
         $this->admin = User::query()->where('username', 'admin')->firstOrFail();
@@ -141,6 +142,7 @@ class SipkbsSyncVerificationTest extends TestCase
                 'pekerjaan_id' => $work->id_pekerjaan,
                 'tanggal_pembayaran' => '2026-12-05',
                 'nominal_pembayaran' => '1000000',
+                'metode_pembayaran' => 'Tunai',
                 'kode_akun_penerimaan' => '101',
                 'kode_akun_biaya' => '101',
                 'bukti_pembayaran' => UploadedFile::fake()->create('malware.exe', 100, 'application/x-msdownload'),
@@ -152,6 +154,7 @@ class SipkbsSyncVerificationTest extends TestCase
             'pekerjaan_id' => $work->id_pekerjaan,
             'tanggal_pembayaran' => '2026-12-05',
             'nominal_pembayaran' => '1000000',
+            'metode_pembayaran' => 'Tunai',
             'kode_akun_penerimaan' => '101',
             'kode_akun_biaya' => '101',
             'bukti_pembayaran' => UploadedFile::fake()->create('kwitansi.pdf', 100, 'application/pdf'),
@@ -165,6 +168,7 @@ class SipkbsSyncVerificationTest extends TestCase
                 'pekerjaan_id' => $work->id_pekerjaan,
                 'tanggal_pembayaran' => '2026-12-05',
                 'nominal_pembayaran' => '1000000',
+                'metode_pembayaran' => 'Tunai',
                 'kode_akun_penerimaan' => '101',
                 'kode_akun_biaya' => '101',
                 'bukti_pembayaran' => UploadedFile::fake()->create('kwitansi2.pdf', 100, 'application/pdf'),
@@ -307,6 +311,7 @@ class SipkbsSyncVerificationTest extends TestCase
             'pekerjaan_id' => $workSelesai->id_pekerjaan,
             'tanggal_pembayaran' => '2026-12-05',
             'nominal_pembayaran' => '2000000',
+            'metode_pembayaran' => 'Transfer',
             'kode_akun_penerimaan' => '102',
             'kode_akun_biaya' => '101',
             'bukti_pembayaran' => UploadedFile::fake()->create('bayar.pdf', 50, 'application/pdf'),
@@ -422,10 +427,15 @@ class SipkbsSyncVerificationTest extends TestCase
         $this->get(route('admin.laporan.profitabilitas-pekerjaan', $params))->assertOk()->assertSee('PKJ-202612-001')->assertDontSee('PKJ-202612-002')->assertSee('Rp1.200.000');
 
         foreach (['laba-rugi', 'posisi-keuangan', 'arus-kas', 'profitabilitas-pekerjaan'] as $tab) {
-            $this->get(route('admin.laporan.export.pdf', array_merge($params, ['tab' => $tab])))->assertOk();
-            $this->get(route('admin.laporan.export.excel', array_merge($params, ['tab' => $tab])))
+            $pdfResponse = $this->get(route('admin.laporan.export.pdf', array_merge($params, ['tab' => $tab])))
                 ->assertOk()
-                ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+                ->assertHeader('content-type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
+
+            $excelResponse = $this->get(route('admin.laporan.export.excel', array_merge($params, ['tab' => $tab])))
+                ->assertOk()
+                ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            $this->assertStringStartsWith('PK', $excelResponse->getContent());
         }
     }
 }

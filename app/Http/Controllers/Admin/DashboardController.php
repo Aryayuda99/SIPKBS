@@ -195,13 +195,27 @@ class DashboardController extends Controller
 
         return $journals->map(function (object $journal) use ($amounts): object {
             $sourceAmounts = $amounts->get($journal->id_jurnal, collect());
-            $sourceAccount = $sourceAmounts->first(fn (object $row): bool => (float) $row->amount !== 0.0);
-            $journal->amount = (float) ($sourceAccount->amount ?? 0);
-            $journal->account = match ($sourceAccount->kode_coa ?? null) {
-                '101' => 'Kas Tunai',
-                '102' => 'Bank Operasional',
-                default => 'Sumber dana tidak tersedia',
-            };
+            $isTransfer = $journal->sumber_transaksi === 'Transfer' || $journal->nomor_transfer !== null;
+            $journal->is_transfer = $isTransfer;
+
+            if ($isTransfer) {
+                $fromRow = $sourceAmounts->first(fn (object $row): bool => (float) $row->amount < 0);
+                $toRow = $sourceAmounts->first(fn (object $row): bool => (float) $row->amount > 0);
+                $fromName = Coa::displayNameFor((string) ($fromRow->kode_coa ?? '101'));
+                $toName = Coa::displayNameFor((string) ($toRow->kode_coa ?? '102'));
+
+                $journal->amount = abs((float) ($toRow->amount ?? $fromRow->amount ?? 0));
+                $journal->account = $fromName.' ⇄ '.$toName;
+            } else {
+                $sourceAccount = $sourceAmounts->first(fn (object $row): bool => (float) $row->amount !== 0.0);
+                $journal->amount = (float) ($sourceAccount->amount ?? 0);
+                $journal->account = match ($sourceAccount->kode_coa ?? null) {
+                    '101' => 'Kas Tunai',
+                    '102' => 'Bank Operasional',
+                    default => 'Sumber dana tidak tersedia',
+                };
+            }
+
             $journal->title = match (true) {
                 $journal->kode_pekerjaan !== null => 'Pembayaran '.$journal->kode_pekerjaan,
                 $journal->jenis_jurnal === 'Biaya Otomatis' => $journal->keterangan ?: 'Invoice Biaya Otomatis',

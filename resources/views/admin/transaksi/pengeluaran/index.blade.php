@@ -25,6 +25,7 @@
 
         <form data-expense-form action="{{ route('admin.pengeluaran.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
+            <input type="hidden" name="kunci_permohonan" value="{{ $kunciPermohonan }}">
             <div class="payment-fields payment-fields--three expense-fields">
                 <label class="transaction-field">Tanggal Transaksi
                     <input type="date" name="tanggal_pengeluaran" value="{{ old('tanggal_pengeluaran', now()->toDateString()) }}" required>
@@ -55,11 +56,11 @@
                     @error('keterangan')<small class="transaction-field-error">{{ $message }}</small>@enderror
                 </label>
                 <div class="transaction-field expense-proof-field">
-                    <label for="expense-proof">Bukti Transaksi</label>
+                    <label for="expense-proof">Bukti Transaksi (Opsional)</label>
                     <div class="payment-upload">
-                        <input class="payment-upload__input" id="expense-proof" type="file" name="bukti_pengeluaran" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" required data-expense-proof>
+                        <input class="payment-upload__input" id="expense-proof" type="file" name="bukti_pengeluaran" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" data-expense-proof>
                         <span class="payment-upload__icon" aria-hidden="true"><x-admin.icon name="upload" size="lg" /></span>
-                        <span class="payment-upload__copy"><strong>Klik untuk unggah</strong> atau tarik file ke sini<small data-expense-file-label>PNG, JPG, atau PDF (maks. 5 MB)</small></span>
+                        <span class="payment-upload__copy"><strong>Klik untuk unggah</strong> atau tarik file ke sini<small data-expense-file-label>PNG, JPG, atau PDF (opsional, maks. 5 MB)</small></span>
                     </div>
                     @error('bukti_pengeluaran')<small class="transaction-field-error">{{ $message }}</small>@enderror
                 </div>

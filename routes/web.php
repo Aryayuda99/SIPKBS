@@ -28,10 +28,10 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
-    ->middleware('auth')
+    ->middleware(['auth', 'prevent.back'])
     ->name('logout');
 
-Route::middleware('auth')
+Route::middleware(['auth', 'prevent.back'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
@@ -50,23 +50,30 @@ Route::middleware('auth')
         Route::get('pembayaran/pekerjaan/{pekerjaan}', [PembayaranController::class, 'showWork'])->name('pembayaran.pekerjaan.show');
         Route::get('pembayaran/{pembayaran}/bukti', [PembayaranController::class, 'showProof'])->name('pembayaran.bukti');
         Route::post('pembayaran', [PembayaranController::class, 'store'])->name('pembayaran.store');
+        Route::delete('pembayaran/{pembayaran}', [PembayaranController::class, 'destroy'])->name('pembayaran.destroy');
 
         // Pengeluaran Manual
         Route::get('pengeluaran', [PengeluaranController::class, 'index'])->name('pengeluaran.index');
         Route::post('pengeluaran', [PengeluaranController::class, 'store'])->name('pengeluaran.store');
+        Route::delete('pengeluaran/{pengeluaran}', [PengeluaranController::class, 'destroy'])->name('pengeluaran.destroy');
 
         // Pendanaan & Pinjaman
         Route::get('pendanaan', [PendanaanController::class, 'index'])->name('pendanaan.index');
         Route::post('pendanaan', [PendanaanController::class, 'store'])->name('pendanaan.store');
+        Route::delete('pendanaan/{pendanaan}', [PendanaanController::class, 'destroy'])->name('pendanaan.destroy');
 
         // Transfer Dana (Kas Tunai <-> Bank Operasional)
         Route::get('transfer-dana', [TransferDanaController::class, 'index'])->name('transfer.index');
         Route::post('transfer-dana', [TransferDanaController::class, 'store'])->name('transfer.store');
+        Route::delete('transfer-dana/{transferDana}', [TransferDanaController::class, 'destroy'])->name('transfer.destroy');
         Route::get('transfer-dana/{transferDana}/bukti', [TransferDanaController::class, 'showProof'])->name('transfer.bukti');
         Route::get('transfer-kas-bank', fn () => redirect()->route('admin.transfer.index'))->name('transfer-kas-bank.index');
 
         // Riwayat Transaksi
         Route::get('riwayat-transaksi', [RiwayatTransaksiController::class, 'index'])->name('riwayat.index');
+        Route::delete('riwayat-transaksi/{source}/{id}', [RiwayatTransaksiController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('riwayat.destroy');
         Route::get('riwayat-transaksi/{source}/{id}/bukti', [RiwayatTransaksiController::class, 'proof'])
             ->whereNumber('id')
             ->name('riwayat.proof');

@@ -13,6 +13,7 @@
         </div>
     </div>
     @if (session('success')) <div class="transaction-alert transaction-alert--success" role="status"><x-admin.icon name="circle-check" size="sm" /><span>{{ session('success') }}</span></div> @endif
+    @if (session('error')) <div class="transaction-alert transaction-alert--error" role="alert"><x-admin.icon name="triangle-alert" size="sm" /><span>{{ session('error') }}</span></div> @endif
     <section class="transaction-card transaction-detail-card">
         <div class="transaction-detail-header"><div><span class="transaction-eyebrow">PEKERJAAN</span><h3>{{ $pekerjaan->kode_pekerjaan }}</h3></div><span class="status-pill {{ strtolower($pekerjaan->status) === 'selesai' ? 'status-pill--complete' : 'status-pill--pending' }}">{{ $pekerjaan->status }}</span></div>
         <dl class="transaction-detail-grid">

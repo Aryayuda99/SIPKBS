@@ -50,7 +50,8 @@ class PekerjaanController extends Controller
         }
 
         $pekerjaan = $query->orderByDesc('tanggal_pekerjaan')->orderByDesc('id_pekerjaan')
-            ->get();
+            ->paginate(15)
+            ->withQueryString();
         $pelanggan = Pelanggan::query()
             ->orderBy('nama_pelanggan')
             ->get(['id_pelanggan', 'nama_pelanggan', 'no_telp', 'alamat']);
@@ -101,8 +102,14 @@ class PekerjaanController extends Controller
         return view('admin.transaksi.pekerjaan.show', compact('pekerjaan'));
     }
 
-    public function edit(Pekerjaan $pekerjaan): View
+    public function edit(Pekerjaan $pekerjaan): View|RedirectResponse
     {
+        if ($pekerjaan->pembayaran()->exists() || strtolower((string) $pekerjaan->status) === 'selesai') {
+            return redirect()
+                ->route('admin.pekerjaan.show', $pekerjaan)
+                ->with('error', 'Pekerjaan yang sudah selesai atau memiliki pembayaran tidak dapat diubah.');
+        }
+
         $pekerjaan->load(['pelanggan', 'pembayaran']);
 
         return view('admin.transaksi.pekerjaan.edit', compact('pekerjaan'));
@@ -118,7 +125,7 @@ class PekerjaanController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($lockedWork->pembayaran()->exists()) {
+            if ($lockedWork->pembayaran()->exists() || strtolower((string) $lockedWork->status) === 'selesai') {
                 return false;
             }
 
@@ -148,8 +155,8 @@ class PekerjaanController extends Controller
             DB::transaction(function () use ($pekerjaan): void {
                 $lockedWork = Pekerjaan::query()->whereKey($pekerjaan->getKey())->lockForUpdate()->firstOrFail();
 
-                if ($lockedWork->pembayaran()->exists()) {
-                    throw new \DomainException('Pekerjaan yang sudah memiliki pembayaran tidak dapat dihapus.');
+                if ($lockedWork->pembayaran()->exists() || strtolower((string) $lockedWork->status) === 'selesai') {
+                    throw new \DomainException('Pekerjaan yang sudah selesai atau memiliki pembayaran tidak dapat dihapus.');
                 }
 
                 $lockedWork->delete();

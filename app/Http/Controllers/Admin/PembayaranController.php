@@ -8,11 +8,12 @@ use App\Models\Coa;
 use App\Models\Pekerjaan;
 use App\Models\Pembayaran;
 use App\Models\PengaturanBiayaOtomatis;
+use App\Services\BuktiTransaksiStorage;
 use App\Services\PembayaranService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PembayaranController extends Controller
 {
@@ -77,24 +78,29 @@ class PembayaranController extends Controller
         ]);
     }
 
-    public function showProof(Pembayaran $pembayaran)
+    public function showProof(Pembayaran $pembayaran, BuktiTransaksiStorage $buktiStorage): StreamedResponse
     {
-        $path = $pembayaran->bukti_pembayaran;
-
-        abort_unless(is_string($path) && str_starts_with($path, 'pembayaran/') && ! str_contains($path, '..'), 404);
-        abort_unless(Storage::disk('public')->exists($path), 404);
-
-        return Storage::disk('public')->response($path, basename($path), [
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return $buktiStorage->response($pembayaran->bukti_pembayaran, 'pembayaran/');
     }
 
     public function store(StorePembayaranRequest $request, PembayaranService $service): RedirectResponse
     {
-        $service->store($request->validated(), $request->file('bukti_pembayaran'));
+        $data = $request->validated();
+        $data['created_by'] = $request->user()?->id;
+
+        $service->store($data, $request->file('bukti_pembayaran'));
 
         return redirect()
             ->route('admin.pembayaran.index')
             ->with('success', 'Pembayaran berhasil disimpan. Jurnal pendapatan & 1 invoice biaya otomatis telah dibuat, dan status pekerjaan selesai.');
+    }
+
+    public function destroy(Pembayaran $pembayaran, PembayaranService $service): RedirectResponse
+    {
+        $service->delete($pembayaran);
+
+        return redirect()
+            ->route('admin.riwayat.index')
+            ->with('success', 'Pembayaran berhasil dibatalkan. Jurnal terkait dan rincian biaya otomatis telah di-rollback, serta status pekerjaan dikembalikan menjadi Dipesan.');
     }
 }

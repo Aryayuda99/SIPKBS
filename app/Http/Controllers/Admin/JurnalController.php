@@ -6,16 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\Coa;
 use App\Models\JurnalDetail;
 use App\Models\JurnalUmum;
+use App\Services\ExcelExportService;
+use App\Services\JurnalService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Illuminate\View\View;
 
 class JurnalController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View
     {
         $filters = $this->validatedFilters($request);
         $query = $this->filteredDetails($filters);
@@ -36,47 +40,50 @@ class JurnalController extends Controller
         return view('admin.transaksi.jurnal-umum.index', [
             'details' => $details,
             'accounts' => Coa::query()->orderBy('kode_coa')->get(['kode_coa', 'nama_akun']),
+            'sources' => JurnalService::ALLOWED_SOURCES,
             'totalDebit' => $totalDebit,
             'totalKredit' => $totalKredit,
             'filters' => $filters,
         ]);
     }
 
-    public function exportExcel(Request $request): StreamedResponse
+    public function exportExcel(Request $request, ExcelExportService $excelExportService): Response
     {
-        $rows = $this->presentDetails($this->filteredDetails($this->validatedFilters($request))->get());
+        $details = $this->presentDetails($this->orderedFilteredDetails($this->validatedFilters($request))->get());
+        $totalDebit = (float) $details->sum(fn ($detail) => (float) $detail->nominal_debit);
+        $totalKredit = (float) $details->sum(fn ($detail) => (float) $detail->nominal_kredit);
 
-        return response()->streamDownload(function () use ($rows): void {
-            $stream = fopen('php://output', 'w');
-            fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['Tanggal', 'Nomor Referensi', 'Sumber Transaksi', 'Keterangan', 'Kode Akun', 'Nama Akun', 'Debit', 'Kredit']);
+        $rows = [
+            ['values' => ['Jurnal Umum', 'Bali Sunaran'], 'type' => 'title'],
+            ['values' => ['Dicetak', now()->format('d/m/Y H:i')], 'type' => 'meta'],
+            ['values' => []],
+            ['values' => ['Tanggal', 'Nomor Jurnal', 'Nomor Referensi', 'Sumber Transaksi', 'Keterangan', 'Kode Akun', 'Nama Akun', 'Debit (Rp)', 'Kredit (Rp)'], 'type' => 'header'],
+            ...$details->map(fn (JurnalDetail $detail): array => ['values' => [
+                $detail->tanggal_label,
+                $detail->nomor_jurnal_tampil,
+                $detail->referensi,
+                $detail->jurnal?->sumber_transaksi ?? '-',
+                $detail->keterangan_tampil,
+                $detail->coa?->kode_coa ?? '-',
+                $detail->coa?->nama_tampil ?? $detail->coa?->nama_akun ?? '-',
+                (float) $detail->nominal_debit,
+                (float) $detail->nominal_kredit,
+            ]])->all(),
+            ['values' => ['TOTAL', '', '', '', '', '', '', $totalDebit, $totalKredit], 'type' => 'total'],
+        ];
 
-            foreach ($rows as $detail) {
-                fputcsv($stream, [
-                    $detail->tanggal_label,
-                    $detail->referensi,
-                    $detail->jurnal?->sumber_transaksi ?? '-',
-                    $detail->keterangan_tampil,
-                    $detail->coa?->kode_coa,
-                    $detail->coa?->nama_tampil ?? $detail->coa?->nama_akun,
-                    (float) $detail->nominal_debit,
-                    (float) $detail->nominal_kredit,
-                ]);
-            }
-
-            fclose($stream);
-        }, 'jurnal-umum.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return $excelExportService->download('jurnal-umum.xlsx', 'Jurnal Umum', $rows);
     }
 
-    public function exportPdf(Request $request)
+    public function exportPdf(Request $request): Response
     {
-        $details = $this->presentDetails($this->filteredDetails($this->validatedFilters($request))->get());
+        $details = $this->presentDetails($this->orderedFilteredDetails($this->validatedFilters($request))->get());
 
-        return view('admin.transaksi.jurnal-umum.export-pdf', [
+        return Pdf::loadView('admin.transaksi.jurnal-umum.export-pdf', [
             'details' => $details,
             'totalDebit' => $details->sum(fn ($detail) => (float) $detail->nominal_debit),
             'totalKredit' => $details->sum(fn ($detail) => (float) $detail->nominal_kredit),
-        ]);
+        ])->setPaper('a4', 'landscape')->download('jurnal-umum.pdf');
     }
 
     private function validatedFilters(Request $request): array
@@ -84,6 +91,7 @@ class JurnalController extends Controller
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'akun' => ['nullable', 'string', 'max:3', Rule::exists('coa', 'kode_coa')],
+            'sumber' => ['nullable', Rule::in(JurnalService::ALLOWED_SOURCES)],
             'tanggal_awal' => ['nullable', 'date'],
             'tanggal_akhir' => ['nullable', 'date', 'after_or_equal:tanggal_awal'],
         ]);
@@ -91,9 +99,20 @@ class JurnalController extends Controller
         return [
             'search' => $validated['search'] ?? '',
             'akun' => $validated['akun'] ?? '',
+            'sumber' => $validated['sumber'] ?? '',
             'tanggal_awal' => $validated['tanggal_awal'] ?? '',
             'tanggal_akhir' => $validated['tanggal_akhir'] ?? '',
         ];
+    }
+
+    private function orderedFilteredDetails(array $filters): Builder
+    {
+        return $this->filteredDetails($filters)
+            ->orderByDesc(JurnalUmum::query()
+                ->select('tanggal_jurnal')
+                ->whereColumn('jurnal_umum.id_jurnal', 'jurnal_detail.id_jurnal'))
+            ->orderByDesc('jurnal_detail.id_jurnal')
+            ->orderBy('jurnal_detail.id_jurnal_detail');
     }
 
     private function filteredDetails(array $filters): Builder
@@ -107,6 +126,9 @@ class JurnalController extends Controller
                 }
                 if ($filters['tanggal_akhir'] !== '') {
                     $journal->whereDate('tanggal_jurnal', '<=', $filters['tanggal_akhir']);
+                }
+                if ($filters['sumber'] !== '') {
+                    $journal->where('sumber_transaksi', $filters['sumber']);
                 }
             });
 
@@ -191,12 +213,13 @@ class JurnalController extends Controller
                 $journal?->sumber_transaksi === 'Pembayaran' || (bool) $journal?->id_pembayaran => ['P', $journal->sumber_transaksi_id ?? $journal->id_pembayaran],
                 $journal?->sumber_transaksi === 'Pengeluaran' || (bool) $journal?->id_pengeluaran => ['E', $journal->sumber_transaksi_id ?? $journal->id_pengeluaran],
                 $journal?->sumber_transaksi === 'Pendanaan' || (bool) $journal?->id_transaksi_pendanaan => ['F', $journal->sumber_transaksi_id ?? $journal->id_transaksi_pendanaan],
-                $journal?->sumber_transaksi === 'Transfer' || (bool) $journal?->id_transfer_dana || (bool) $journal?->id_transfer_kas_bank => ['T', $journal->sumber_transaksi_id ?? $journal->id_transfer_dana ?? $journal->id_transfer_kas_bank],
+                $journal?->sumber_transaksi === 'Transfer' || (bool) $journal?->id_transfer_dana => ['T', $journal->sumber_transaksi_id ?? $journal->id_transfer_dana],
                 default => null,
             };
             $date = CarbonImmutable::parse($journal?->tanggal_jurnal);
 
             $detail->tanggal_label = $date->format('d M Y');
+            $detail->nomor_jurnal_tampil = $journal?->nomor_jurnal ?? '—';
             $detail->referensi = $source
                 ? 'TRX-'.$date->format('ymd').'-'.$source[0].str_pad((string) $source[1], 4, '0', STR_PAD_LEFT)
                 : ($journal?->nomor_jurnal ?? '—');

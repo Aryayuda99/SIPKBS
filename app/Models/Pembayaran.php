@@ -21,6 +21,7 @@ class Pembayaran extends Model
         'kode_akun_penerimaan',
         'bukti_pembayaran',
         'keterangan',
+        'created_by',
     ];
 
     protected function casts(): array
@@ -57,5 +58,10 @@ class Pembayaran extends Model
     {
         return $this->hasMany(JurnalUmum::class, 'sumber_transaksi_id', 'id_pembayaran')
             ->where('sumber_transaksi', 'Pembayaran');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by', 'id');
     }
 }

@@ -63,7 +63,7 @@
         <div class="transaction-table-wrap transaction-work-table-wrap">
             <table class="transaction-table transaction-work-table">
                 <thead><tr>
-                    <th>ID Pekerjaan <span class="work-total-count">({{ $pekerjaan->count() }})</span></th><th>Tanggal</th><th>Pelanggan</th><th>Nilai Jasa</th><th>Status</th><th>Aksi</th>
+                    <th>ID Pekerjaan <span class="work-total-count">({{ $pekerjaan->total() }})</span></th><th>Tanggal</th><th>Pelanggan</th><th>Nilai Jasa</th><th>Status</th><th>Aksi</th>
                 </tr></thead>
                 <tbody>
                     @forelse ($pekerjaan as $item)
@@ -109,6 +109,13 @@
                 </tbody>
             </table>
         </div>
+
+        @if ($pekerjaan->hasPages())
+            <div class="transaction-pagination">
+                <span>Menampilkan {{ $pekerjaan->firstItem() ?? 0 }}–{{ $pekerjaan->lastItem() ?? 0 }} dari {{ $pekerjaan->total() }} pekerjaan</span>
+                {{ $pekerjaan->links() }}
+            </div>
+        @endif
 
     </section>
 
@@ -222,7 +229,7 @@
                         <div class="transaction-cost-list" id="detail-cost-list"><p>Biaya belum tercatat.</p></div>
                         <div class="transaction-cost-total"><span>Total Biaya</span><strong id="detail-cost-total">Rp0</strong></div>
                         <div class="transaction-work-net"><span>Hasil Pekerjaan</span><strong id="detail-work-net">—</strong></div>
-                        <small>Biaya dapat disesuaikan khusus untuk pekerjaan ini.</small>
+                        <small>3 komponen biaya otomatis dihitung di server dan dicatat sebagai 1 invoice pada COA 501 (Beban Langsung).</small>
                     </section>
                 </div>
             </div>
