@@ -11,7 +11,7 @@
         <a class="transaction-tab" href="{{ route('admin.pembayaran.index') }}"><x-admin.icon name="wallet" size="sm" />Pembayaran</a>
         <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}"><x-admin.icon name="trending-down" size="sm" />Pengeluaran</a>
         <span class="transaction-tab is-active" aria-current="page"><x-admin.icon name="hand-coins" size="sm" class="icon-active-fill" />Modal &amp; Pinjaman</span>
-        <a class="transaction-tab" href="{{ route('admin.transfer-kas-bank.index') }}"><x-admin.icon name="arrow-left-right" size="sm" />Transfer Antar Kas/Bank</a>
+        <a class="transaction-tab" href="{{ route('admin.transfer.index') }}"><x-admin.icon name="arrow-left-right" size="sm" />Transfer Dana</a>
     </nav>
 
     @if (session('success'))<div class="transaction-alert transaction-alert--success" role="status"><x-admin.icon name="circle-check" size="sm" /><span>{{ session('success') }}</span></div>@endif
@@ -20,19 +20,19 @@
     <section class="transaction-card payment-card expense-card" aria-labelledby="funding-heading">
         <header class="payment-section-heading">
             <span class="payment-step" aria-hidden="true"><x-admin.icon name="hand-coins" size="lg" /></span>
-            <div><h2 id="funding-heading">Modal &amp; Pinjaman</h2><p>Catat transaksi pendanaan usaha</p></div>
+            <div><h2 id="funding-heading">Modal &amp; Pinjaman</h2><p>Catat tambahan modal, pinjaman, pelunasan pokok, dan pembayaran bunga satu pintu</p></div>
         </header>
 
         <form data-funding-form action="{{ route('admin.pendanaan.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <div class="payment-fields payment-fields--three expense-fields">
                 <label class="transaction-field">Tanggal Transaksi
-                    <input type="date" name="tanggal_transaksi" value="{{ old('tanggal_transaksi') }}" required>
+                    <input type="date" name="tanggal_transaksi" value="{{ old('tanggal_transaksi', now()->toDateString()) }}" required>
                 </label>
                 <label class="transaction-field">Jenis Transaksi
                     <select name="jenis_transaksi" data-funding-type required>
                         @foreach ($jenisTransaksi as $jenis)
-                            <option value="{{ $jenis['value'] }}" data-code="{{ $jenis['kode'] }}" data-name="{{ $jenis['akun'] }}" @selected(old('jenis_transaksi', 'Tambahan Modal Pemilik') === $jenis['value'])>{{ $jenis['label'] }}</option>
+                            <option value="{{ $jenis['value'] }}" data-code="{{ $jenis['kode'] }}" data-name="{{ $jenis['akun'] }}" data-direction="{{ $jenis['direction'] }}" @selected(old('jenis_transaksi', 'Tambahan Modal Pemilik') === $jenis['value'])>{{ $jenis['label'] }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -42,7 +42,7 @@
                 <label class="transaction-field">Sumber Dana
                     <select name="kode_akun_kas_bank" data-funding-source required>
                         @foreach ($akunKasBank as $akun)
-                            <option value="{{ $akun->kode_coa }}" data-name="{{ $akun->nama_akun }}" @selected(old('kode_akun_kas_bank', '101') === $akun->kode_coa)>{{ $akun->nama_akun }} ({{ $akun->kode_coa }})</option>
+                            <option value="{{ $akun->kode_coa }}" data-name="{{ $akun->nama_tampil }}" @selected(old('kode_akun_kas_bank', '101') === $akun->kode_coa)>{{ $akun->nama_tampil }} ({{ $akun->kode_coa }})</option>
                         @endforeach
                     </select>
                 </label>
@@ -55,7 +55,7 @@
                 <x-admin.icon name="info" size="md" />
                 <div>
                     <strong>Perlakuan akuntansi otomatis</strong>
-                    <p>Modal dan pinjaman tidak dicatat sebagai pendapatan. Pokok pinjaman juga tidak menjadi beban.</p>
+                    <p>Tambahan Modal (301) dan Penerimaan Pinjaman (201) bukan pendapatan. Pembayaran Pokok (201) bukan beban. Pembayaran Bunga dicatat satu pintu ke 502 · Beban Operasional.</p>
                 </div>
             </div>
 
@@ -65,7 +65,7 @@
                 </header>
                 <div class="expense-journal-lines">
                     <div><span>Debit</span><strong data-funding-debit>101 · Kas Tunai</strong></div>
-                    <div><span>Kredit</span><strong data-funding-credit>301 · Modal Pemilik Bali Sunaran</strong></div>
+                    <div><span>Kredit</span><strong data-funding-credit>301 · Modal Pemilik</strong></div>
                 </div>
             </section>
 

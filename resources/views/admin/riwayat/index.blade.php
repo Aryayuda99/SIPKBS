@@ -14,21 +14,8 @@
             </label>
             <select name="akun" aria-label="Filter kategori akun">
                 <option value="">Semua Kategori</option>
-                @foreach ([
-                    '101' => 'Kas Tunai',
-                    '102' => 'Bank Operasional',
-                    '401' => 'Pendapatan Jasa',
-                    '501' => 'Beban Upah Pekerja',
-                    '502' => 'Beban Uang Makan',
-                    '503' => 'Beban Pembuangan Limbah',
-                    '504' => 'Beban BBM (Solar)',
-                    '505' => 'Beban Bunga Pinjaman',
-                    '506' => 'Beban Perawatan Kendaraan',
-                    '507' => 'Beban Operasional Kantor dan Komunikasi',
-                    '201' => 'Utang Bank',
-                    '301' => 'Modal Pemilik',
-                ] as $code => $name)
-                    <option value="{{ $code }}" @selected(request('akun') === $code)>{{ $code }} — {{ $name }}</option>
+                @foreach ($accounts as $account)
+                    <option value="{{ $account->kode_coa }}" @selected(request('akun') === $account->kode_coa)>{{ $account->kode_coa }} — {{ $account->nama_tampil }}</option>
                 @endforeach
             </select>
             <select name="jenis" aria-label="Filter jenis transaksi">
@@ -121,7 +108,7 @@
                         <thead><tr><th>Akun</th><th>Debit</th><th>Kredit</th></tr></thead>
                         <tbody>
                             @forelse ($detail->journalLines as $line)
-                                <tr><td>{{ $line->coa?->kode_coa }} — {{ $line->coa?->nama_akun }}</td><td>Rp{{ number_format((float) $line->nominal_debit, 0, ',', '.') }}</td><td>Rp{{ number_format((float) $line->nominal_kredit, 0, ',', '.') }}</td></tr>
+                                <tr><td>{{ $line->coa?->kode_coa }} — {{ $line->coa?->nama_tampil ?? $line->coa?->nama_akun }}</td><td>Rp{{ number_format((float) $line->nominal_debit, 0, ',', '.') }}</td><td>Rp{{ number_format((float) $line->nominal_kredit, 0, ',', '.') }}</td></tr>
                             @empty
                                 <tr><td colspan="3">Jurnal belum tersedia.</td></tr>
                             @endforelse

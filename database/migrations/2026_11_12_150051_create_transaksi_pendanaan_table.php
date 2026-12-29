@@ -17,7 +17,8 @@ return new class extends Migration
             $table->enum('jenis_transaksi', [
                 'Tambahan Modal Pemilik',
                 'Penerimaan Pinjaman Bank',
-                'Pembayaran Pokok Pinjaman'
+                'Pembayaran Pokok Pinjaman',
+                'Pembayaran Bunga Pinjaman',
             ]);
 
             $table->decimal('nominal_transaksi', 15, 2);

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pengeluaran extends Model
@@ -13,6 +14,7 @@ class Pengeluaran extends Model
 
     protected $fillable = [
         'tanggal_pengeluaran',
+        'coa_beban_id',
         'kode_coa_beban',
         'nominal_pengeluaran',
         'kode_akun_sumber',
@@ -26,6 +28,11 @@ class Pengeluaran extends Model
             'tanggal_pengeluaran' => 'date',
             'nominal_pengeluaran' => 'decimal:2',
         ];
+    }
+
+    public function coaBeban(): BelongsTo
+    {
+        return $this->belongsTo(Coa::class, 'coa_beban_id', 'id_coa');
     }
 
     public function jurnal(): HasOne

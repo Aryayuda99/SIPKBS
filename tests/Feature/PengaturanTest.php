@@ -24,7 +24,7 @@ class PengaturanTest extends TestCase
         ]));
     }
 
-    public function test_settings_page_shows_database_accounts_and_three_settings_tabs(): void
+    public function test_settings_page_shows_seven_standard_accounts_and_three_settings_tabs(): void
     {
         $this->get(route('admin.pengaturan.index', ['tab' => 'coa']))
             ->assertOk()
@@ -32,7 +32,10 @@ class PengaturanTest extends TestCase
             ->assertSee('Chart of Accounts')
             ->assertSee('Aturan Biaya Otomatis')
             ->assertSee('Kas Tunai')
-            ->assertSee('12 Akun Aktif');
+            ->assertSee('Bank Operasional')
+            ->assertSee('Beban Langsung')
+            ->assertSee('Beban Operasional')
+            ->assertSee('7 Akun Aktif');
     }
 
     public function test_admin_can_update_own_name_without_changing_email(): void

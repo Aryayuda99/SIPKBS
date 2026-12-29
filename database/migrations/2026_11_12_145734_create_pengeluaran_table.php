@@ -14,19 +14,11 @@ return new class extends Migration
 
             $table->date('tanggal_pengeluaran');
 
-            $table->enum('kode_coa_beban', [
-                '504',
-                '505',
-                '506',
-                '507'
-            ]);
+            $table->string('kode_coa_beban', 3);
 
             $table->decimal('nominal_pengeluaran', 15, 2);
 
-            $table->enum('kode_akun_sumber', [
-                '101',
-                '102'
-            ]);
+            $table->string('kode_akun_sumber', 3);
 
             $table->text('keterangan')->nullable();
 

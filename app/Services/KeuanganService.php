@@ -2,20 +2,22 @@
 
 namespace App\Services;
 
+use App\Models\Coa;
+use App\Models\Pekerjaan;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class KeuanganService
 {
-    /**
-     * Kode akun yang digunakan dalam laporan.
-     */
     private const KAS_BANK = ['101', '102'];
 
     private const AKUN_PENDAPATAN = ['401'];
 
-    private const AKUN_BEBAN = [
-        '501', '502', '503', '504', '505', '506', '507',
-    ];
+    private const AKUN_BEBAN_LANGSUNG = ['501'];
+
+    private const AKUN_BEBAN_OPERASIONAL = ['502'];
+
+    private const AKUN_BEBAN = ['501', '502'];
 
     private const AKUN_LIABILITAS = ['201'];
 
@@ -23,53 +25,69 @@ class KeuanganService
 
     /**
      * Mengambil laporan laba rugi berdasarkan periode.
+     *
+     * Pendapatan Jasa (401) - Beban Langsung (501) = Laba Kotor
+     * Laba Kotor - Beban Operasional (502) = Laba Bersih
+     * Modal (301), Pinjaman (201), Pokok Pinjaman, dan Transfer Dana tidak masuk Laba Rugi.
      */
     public function getLabaRugi(string $tanggalAwal, string $tanggalAkhir): array
     {
         $akun = $this->getSaldoAkunPadaPeriode($tanggalAwal, $tanggalAkhir);
 
         $pendapatan = [];
-        $beban = [];
+        $bebanLangsung = [];
+        $bebanOperasional = [];
 
         foreach ($akun as $item) {
-            if ($item->kategori === 'Pendapatan' && in_array($item->kode_coa, self::AKUN_PENDAPATAN, true)) {
-                $nominal = (float) $item->kredit - (float) $item->debit;
+            $kode = (string) $item->kode_coa;
+            $namaTampil = Coa::displayNameFor($kode, (string) $item->nama_akun);
 
+            if ($item->kategori === 'Pendapatan' && in_array($kode, self::AKUN_PENDAPATAN, true)) {
                 $pendapatan[] = [
-                    'kode_coa' => $item->kode_coa,
-                    'nama_akun' => $item->nama_akun,
-                    'nominal' => $nominal,
+                    'kode_coa' => $kode,
+                    'nama_akun' => $namaTampil,
+                    'nominal' => (float) $item->kredit - (float) $item->debit,
                 ];
-            }
-
-            if ($item->kategori === 'Beban' && in_array($item->kode_coa, self::AKUN_BEBAN, true)) {
-                $nominal = (float) $item->debit - (float) $item->kredit;
-
-                $beban[] = [
-                    'kode_coa' => $item->kode_coa,
-                    'nama_akun' => $item->nama_akun,
-                    'nominal' => $nominal,
+            } elseif ($item->kategori === 'Beban' && in_array($kode, self::AKUN_BEBAN_LANGSUNG, true)) {
+                $bebanLangsung[] = [
+                    'kode_coa' => $kode,
+                    'nama_akun' => $namaTampil,
+                    'nominal' => (float) $item->debit - (float) $item->kredit,
+                ];
+            } elseif ($item->kategori === 'Beban' && in_array($kode, self::AKUN_BEBAN_OPERASIONAL, true)) {
+                $bebanOperasional[] = [
+                    'kode_coa' => $kode,
+                    'nama_akun' => $namaTampil,
+                    'nominal' => (float) $item->debit - (float) $item->kredit,
                 ];
             }
         }
 
         $totalPendapatan = array_sum(array_column($pendapatan, 'nominal'));
-        $totalBeban = array_sum(array_column($beban, 'nominal'));
+        $totalBebanLangsung = array_sum(array_column($bebanLangsung, 'nominal'));
+        $labaKotor = $totalPendapatan - $totalBebanLangsung;
+        $totalBebanOperasional = array_sum(array_column($bebanOperasional, 'nominal'));
+        $totalBeban = $totalBebanLangsung + $totalBebanOperasional;
+        $labaBersih = $labaKotor - $totalBebanOperasional;
 
         return [
             'pendapatan' => $pendapatan,
-            'beban' => $beban,
+            'beban_langsung' => $bebanLangsung,
+            'beban_operasional' => $bebanOperasional,
+            'beban' => array_merge($bebanLangsung, $bebanOperasional),
             'total_pendapatan' => $totalPendapatan,
+            'total_beban_langsung' => $totalBebanLangsung,
+            'laba_kotor' => $labaKotor,
+            'total_beban_operasional' => $totalBebanOperasional,
             'total_beban' => $totalBeban,
-            'laba_bersih' => $totalPendapatan - $totalBeban,
+            'laba_bersih' => $labaBersih,
         ];
     }
 
     /**
-     * Mengambil laporan neraca berdasarkan tanggal akhir.
+     * Mengambil laporan neraca / posisi keuangan berdasarkan tanggal akhir.
      *
-     * Neraca menggunakan seluruh jurnal sampai tanggal akhir,
-     * bukan hanya jurnal dalam rentang tanggal laporan.
+     * Aset (101 + 102) = Liabilitas (201) + Ekuitas (301 + Laba Periode Berjalan).
      */
     public function getNeraca(string $tanggalAkhir): array
     {
@@ -80,31 +98,28 @@ class KeuanganService
         $ekuitas = [];
 
         foreach ($akun as $item) {
+            $kode = (string) $item->kode_coa;
             $nominal = $this->hitungSaldoNormal(
-                $item->posisi_normal,
+                (string) $item->posisi_normal,
                 $item->debit,
                 $item->kredit
             );
 
             $baris = [
-                'kode_coa' => $item->kode_coa,
-                'nama_akun' => $item->nama_akun,
+                'kode_coa' => $kode,
+                'nama_akun' => Coa::displayNameFor($kode, (string) $item->nama_akun),
                 'nominal' => $nominal,
             ];
 
-            if ($item->kategori === 'Aset' && in_array($item->kode_coa, self::KAS_BANK, true)) {
+            if ($item->kategori === 'Aset' && in_array($kode, self::KAS_BANK, true)) {
                 $aset[] = $baris;
-            } elseif ($item->kategori === 'Liabilitas' && in_array($item->kode_coa, self::AKUN_LIABILITAS, true)) {
+            } elseif ($item->kategori === 'Liabilitas' && in_array($kode, self::AKUN_LIABILITAS, true)) {
                 $liabilitas[] = $baris;
-            } elseif ($item->kategori === 'Ekuitas' && in_array($item->kode_coa, self::AKUN_EKUITAS, true)) {
+            } elseif ($item->kategori === 'Ekuitas' && in_array($kode, self::AKUN_EKUITAS, true)) {
                 $ekuitas[] = $baris;
             }
         }
 
-        /*
-         * Laba/rugi berjalan dihitung secara kumulatif
-         * sejak awal pencatatan sampai tanggal akhir neraca.
-         */
         $labaRugiBerjalan = $this->getLabaRugiKumulatif($tanggalAkhir);
 
         $totalAset = array_sum(array_column($aset, 'nominal'));
@@ -129,7 +144,7 @@ class KeuanganService
     }
 
     /**
-     * Mengambil laporan rekap Kas Tunai dan Bank Operasional.
+     * Mengambil laporan rekap Kas Tunai (101) dan Bank Operasional (102).
      */
     public function getRekapKasBank(string $tanggalAwal, string $tanggalAkhir): array
     {
@@ -140,7 +155,7 @@ class KeuanganService
                 ->where('kode_coa', $kode)
                 ->first();
 
-            if (!$akun) {
+            if (! $akun) {
                 continue;
             }
 
@@ -157,23 +172,22 @@ class KeuanganService
             $mutasi = DB::table('jurnal_detail as jd')
                 ->join('jurnal_umum as ju', 'ju.id_jurnal', '=', 'jd.id_jurnal')
                 ->where('jd.id_coa', $akun->id_coa)
-                ->whereBetween('ju.tanggal_jurnal', [$tanggalAwal, $tanggalAkhir])
+                ->whereDate('ju.tanggal_jurnal', '>=', $tanggalAwal)
+                ->whereDate('ju.tanggal_jurnal', '<=', $tanggalAkhir)
                 ->selectRaw('
                     COALESCE(SUM(jd.nominal_debit), 0) as total_debit,
                     COALESCE(SUM(jd.nominal_kredit), 0) as total_kredit
                 ')
                 ->first();
 
-            $saldoAwalNominal = (float) $saldoAwal->total_debit
-                - (float) $saldoAwal->total_kredit;
-
+            $saldoAwalNominal = (float) $saldoAwal->total_debit - (float) $saldoAwal->total_kredit;
             $masuk = (float) $mutasi->total_debit;
             $keluar = (float) $mutasi->total_kredit;
             $saldoAkhirNominal = $saldoAwalNominal + $masuk - $keluar;
 
             $hasil[] = [
                 'kode_coa' => $kode,
-                'nama_akun' => $akun->nama_akun,
+                'nama_akun' => Coa::displayNameFor($kode, (string) $akun->nama_akun),
                 'saldo_awal' => $saldoAwalNominal,
                 'total_debit' => $masuk,
                 'total_kredit' => $keluar,
@@ -195,8 +209,7 @@ class KeuanganService
     /**
      * Mengambil laporan arus kas dari mutasi akun 101 dan 102.
      *
-     * Penerimaan modal dan pinjaman tidak digolongkan sebagai pendapatan.
-     * Pembayaran pokok pinjaman tidak digolongkan sebagai beban.
+     * Saldo akhir identik dengan saldo aktual Kas Tunai (101) + Bank (102).
      */
     public function getArusKas(string $tanggalAwal, string $tanggalAkhir): array
     {
@@ -206,27 +219,47 @@ class KeuanganService
             ->join('coa as c', 'c.id_coa', '=', 'jd.id_coa')
             ->whereDate('ju.tanggal_jurnal', '>=', $tanggalAwal)
             ->whereDate('ju.tanggal_jurnal', '<=', $tanggalAkhir)
-            ->select('ju.id_jurnal', 'c.kode_coa', 'c.kategori', 'jd.nominal_debit', 'jd.nominal_kredit')
+            ->select('ju.id_jurnal', 'ju.sumber_transaksi', 'c.kode_coa', 'c.kategori', 'jd.nominal_debit', 'jd.nominal_kredit')
             ->orderBy('ju.id_jurnal')
             ->get()
             ->groupBy('id_jurnal');
 
-        $rincianMasuk = ['pendapatan_jasa' => 0, 'tambahan_modal' => 0, 'penerimaan_pinjaman' => 0];
-        $rincianKeluar = ['biaya_operasional' => 0, 'pembayaran_pokok_pinjaman' => 0];
+        $rincianMasuk = [
+            'pendapatan_jasa' => 0.0,
+            'tambahan_modal' => 0.0,
+            'penerimaan_pinjaman' => 0.0,
+        ];
+
+        $rincianKeluar = [
+            'beban_langsung' => 0.0,
+            'beban_operasional' => 0.0,
+            'biaya_operasional' => 0.0,
+            'pembayaran_pokok_pinjaman' => 0.0,
+        ];
+
+        $transferInternal = 0.0;
 
         foreach ($jurnal as $barisJurnal) {
             $adaPergerakanKasBank = $barisJurnal->contains(
-                fn ($baris) => in_array($baris->kode_coa, self::KAS_BANK, true)
+                fn ($baris) => in_array((string) $baris->kode_coa, self::KAS_BANK, true)
             );
 
-            // Transfer antar akun 101/102 hanya memindahkan saldo internal.
-            // Jurnal tanpa Kas/Bank juga bukan arus kas perusahaan.
-            if (!$adaPergerakanKasBank) {
+            if (! $adaPergerakanKasBank) {
+                continue;
+            }
+
+            $semuaKasBank = $barisJurnal->every(
+                fn ($baris) => in_array((string) $baris->kode_coa, self::KAS_BANK, true)
+            );
+
+            if ($semuaKasBank) {
+                $transferInternal += (float) $barisJurnal->sum('nominal_debit');
                 continue;
             }
 
             foreach ($barisJurnal as $baris) {
-                if (in_array($baris->kode_coa, self::KAS_BANK, true)) {
+                $kode = (string) $baris->kode_coa;
+                if (in_array($kode, self::KAS_BANK, true)) {
                     continue;
                 }
 
@@ -234,27 +267,33 @@ class KeuanganService
                 $kredit = (float) $baris->nominal_kredit;
 
                 if ($kredit > 0) {
-                    if ($baris->kode_coa === '401') {
+                    if ($kode === '401') {
                         $rincianMasuk['pendapatan_jasa'] += $kredit;
-                    } elseif ($baris->kode_coa === '301') {
+                    } elseif ($kode === '301') {
                         $rincianMasuk['tambahan_modal'] += $kredit;
-                    } elseif ($baris->kode_coa === '201') {
+                    } elseif ($kode === '201') {
                         $rincianMasuk['penerimaan_pinjaman'] += $kredit;
                     }
                 }
 
                 if ($debit > 0) {
-                    if ($baris->kode_coa === '201') {
+                    if ($kode === '201') {
                         $rincianKeluar['pembayaran_pokok_pinjaman'] += $debit;
-                    } elseif ($baris->kategori === 'Beban') {
-                        $rincianKeluar['biaya_operasional'] += $debit;
+                    } elseif ($kode === '501') {
+                        $rincianKeluar['beban_langsung'] += $debit;
+                    } elseif ($kode === '502') {
+                        $rincianKeluar['beban_operasional'] += $debit;
                     }
                 }
             }
         }
 
+        $rincianKeluar['biaya_operasional'] = $rincianKeluar['beban_langsung'] + $rincianKeluar['beban_operasional'];
+
         $uangMasuk = array_sum($rincianMasuk);
-        $uangKeluar = array_sum($rincianKeluar);
+        $uangKeluar = $rincianKeluar['beban_langsung']
+            + $rincianKeluar['beban_operasional']
+            + $rincianKeluar['pembayaran_pokok_pinjaman'];
 
         return [
             'saldo_awal' => $rekap['total_saldo_awal'],
@@ -262,6 +301,7 @@ class KeuanganService
             'uang_keluar' => $uangKeluar,
             'arus_kas_bersih' => $uangMasuk - $uangKeluar,
             'saldo_akhir' => $rekap['total_saldo_akhir'],
+            'transfer_internal' => $transferInternal,
             'rincian_masuk' => $rincianMasuk,
             'rincian_keluar' => $rincianKeluar,
             'kas_bank' => $rekap['akun'],
@@ -269,15 +309,61 @@ class KeuanganService
     }
 
     /**
-     * Mengambil total debit dan kredit akun dalam periode.
+     * Mengambil laporan profitabilitas pekerjaan untuk setiap pekerjaan berstatus Selesai.
+     *
+     * Nilai Jasa - Total 3 Komponen Biaya Otomatis = Margin / Sisa Bersih Pekerjaan.
      */
-    private function getSaldoAkunPadaPeriode(
-        string $tanggalAwal,
-        string $tanggalAkhir
-    ) {
+    public function getProfitabilitasPekerjaan(string $tanggalAwal, string $tanggalAkhir): array
+    {
+        $jobs = Pekerjaan::query()
+            ->with(['pelanggan', 'pembayaran.biayaOtomatis'])
+            ->where('status', 'Selesai')
+            ->whereHas('pembayaran')
+            ->whereDate('tanggal_pekerjaan', '>=', $tanggalAwal)
+            ->whereDate('tanggal_pekerjaan', '<=', $tanggalAkhir)
+            ->orderBy('tanggal_pekerjaan')
+            ->orderBy('id_pekerjaan')
+            ->get();
+
+        $items = $jobs->map(function (Pekerjaan $job): array {
+            $costs = $job->pembayaran?->biayaOtomatis->keyBy('jenis_biaya') ?? collect();
+            $upah = (float) ($costs->get('Upah Pekerja')?->nominal_biaya ?? 0);
+            $makan = (float) ($costs->get('Uang Makan')?->nominal_biaya ?? 0);
+            $limbah = (float) ($costs->get('Pembuangan Limbah')?->nominal_biaya ?? 0);
+            $totalBiaya = $upah + $makan + $limbah;
+            $nilaiJasa = (float) $job->nilai_jasa;
+
+            return [
+                'pekerjaan' => $job,
+                'kode_pekerjaan' => $job->kode_pekerjaan,
+                'tanggal_pekerjaan' => $job->tanggal_pekerjaan,
+                'nama_pelanggan' => $job->pelanggan?->nama_pelanggan ?? '-',
+                'alamat_pekerjaan' => $job->alamat_pekerjaan,
+                'nilai_jasa' => $nilaiJasa,
+                'upah_pekerja' => $upah,
+                'uang_makan' => $makan,
+                'pembuangan_limbah' => $limbah,
+                'total_biaya' => $totalBiaya,
+                'margin_bersih' => $nilaiJasa - $totalBiaya,
+            ];
+        })->values();
+
+        return [
+            'items' => $items,
+            'total_nilai_jasa' => (float) $items->sum('nilai_jasa'),
+            'total_upah_pekerja' => (float) $items->sum('upah_pekerja'),
+            'total_uang_makan' => (float) $items->sum('uang_makan'),
+            'total_pembuangan_limbah' => (float) $items->sum('pembuangan_limbah'),
+            'total_biaya' => (float) $items->sum('total_biaya'),
+            'total_margin_bersih' => (float) $items->sum('margin_bersih'),
+        ];
+    }
+
+    private function getSaldoAkunPadaPeriode(string $tanggalAwal, string $tanggalAkhir): Collection
+    {
         return DB::table('coa as c')
             ->leftJoin('jurnal_detail as jd', 'jd.id_coa', '=', 'c.id_coa')
-            ->leftJoin('jurnal_umum as ju', function ($join) use ($tanggalAwal, $tanggalAkhir) {
+            ->leftJoin('jurnal_umum as ju', function ($join) use ($tanggalAwal, $tanggalAkhir): void {
                 $join->on('ju.id_jurnal', '=', 'jd.id_jurnal')
                     ->whereDate('ju.tanggal_jurnal', '>=', $tanggalAwal)
                     ->whereDate('ju.tanggal_jurnal', '<=', $tanggalAkhir);
@@ -301,14 +387,11 @@ class KeuanganService
             ->get();
     }
 
-    /**
-     * Mengambil saldo seluruh akun secara kumulatif sampai tanggal tertentu.
-     */
-    private function getSaldoAkunSampaiTanggal(string $tanggalAkhir)
+    private function getSaldoAkunSampaiTanggal(string $tanggalAkhir): Collection
     {
         return DB::table('coa as c')
             ->leftJoin('jurnal_detail as jd', 'jd.id_coa', '=', 'c.id_coa')
-            ->leftJoin('jurnal_umum as ju', function ($join) use ($tanggalAkhir) {
+            ->leftJoin('jurnal_umum as ju', function ($join) use ($tanggalAkhir): void {
                 $join->on('ju.id_jurnal', '=', 'jd.id_jurnal')
                     ->whereDate('ju.tanggal_jurnal', '<=', $tanggalAkhir);
             })
@@ -331,9 +414,6 @@ class KeuanganService
             ->get();
     }
 
-    /**
-     * Menghitung saldo normal akun.
-     */
     private function hitungSaldoNormal(
         string $posisiNormal,
         float|string $debit,
@@ -346,20 +426,18 @@ class KeuanganService
         return (float) $debit - (float) $kredit;
     }
 
-    /**
-     * Menghitung laba/rugi kumulatif sampai tanggal akhir.
-     */
     private function getLabaRugiKumulatif(string $tanggalAkhir): float
     {
         $akun = $this->getSaldoAkunSampaiTanggal($tanggalAkhir);
 
-        $pendapatan = 0;
-        $beban = 0;
+        $pendapatan = 0.0;
+        $beban = 0.0;
 
         foreach ($akun as $item) {
-            if ($item->kategori === 'Pendapatan' && in_array($item->kode_coa, self::AKUN_PENDAPATAN, true)) {
+            $kode = (string) $item->kode_coa;
+            if ($item->kategori === 'Pendapatan' && in_array($kode, self::AKUN_PENDAPATAN, true)) {
                 $pendapatan += (float) $item->kredit - (float) $item->debit;
-            } elseif ($item->kategori === 'Beban' && in_array($item->kode_coa, self::AKUN_BEBAN, true)) {
+            } elseif ($item->kategori === 'Beban' && in_array($kode, self::AKUN_BEBAN, true)) {
                 $beban += (float) $item->debit - (float) $item->kredit;
             }
         }

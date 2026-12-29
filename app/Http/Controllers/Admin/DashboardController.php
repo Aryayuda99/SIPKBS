@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Coa;
+use App\Services\KeuanganService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Query\Builder;
@@ -12,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, KeuanganService $keuanganService): View
     {
         $range = $request->query('range') === 'year' ? 'year' : 'month';
         $months = in_array((int) $request->query('months', 6), [6, 12], true)
@@ -27,8 +29,8 @@ class DashboardController extends Controller
             ? $now->subYear()->endOfDay()
             : $periodStart->subDay()->endOfDay();
 
-        $totals = $this->financialTotals($periodStart, $now);
-        $previousTotals = $this->financialTotals($previousStart, $previousEnd);
+        $labaRugi = $keuanganService->getLabaRugi($periodStart->toDateString(), $now->toDateString());
+        $previousLabaRugi = $keuanganService->getLabaRugi($previousStart->toDateString(), $previousEnd->toDateString());
         $balances = $this->cashBalances();
         $chart = $this->monthlyChart($now, $months);
         $jobs = $this->jobSummary($periodStart, $now);
@@ -41,17 +43,14 @@ class DashboardController extends Controller
             'monthLabel' => $range === 'year'
                 ? 'Tahun '.$now->format('Y')
                 : $this->monthName($now).' '.$now->format('Y'),
-            'income' => $totals->income,
-            'expense' => $totals->expense,
-            'netProfit' => $totals->income - $totals->expense,
-            'incomeChange' => $this->percentChange($totals->income, $previousTotals->income),
-            'expenseChange' => $this->percentChange($totals->expense, $previousTotals->expense),
-            'profitChange' => $this->percentChange(
-                $totals->income - $totals->expense,
-                $previousTotals->income - $previousTotals->expense,
-            ),
-            'cashBalance' => $balances->get('101', 0),
-            'bankBalance' => $balances->get('102', 0),
+            'income' => $labaRugi['total_pendapatan'],
+            'expense' => $labaRugi['total_beban'],
+            'netProfit' => $labaRugi['laba_bersih'],
+            'incomeChange' => $this->percentChange($labaRugi['total_pendapatan'], $previousLabaRugi['total_pendapatan']),
+            'expenseChange' => $this->percentChange($labaRugi['total_beban'], $previousLabaRugi['total_beban']),
+            'profitChange' => $this->percentChange($labaRugi['laba_bersih'], $previousLabaRugi['laba_bersih']),
+            'cashBalance' => (float) $balances->get('101', 0),
+            'bankBalance' => (float) $balances->get('102', 0),
             'chart' => $chart,
             'jobs' => $jobs,
             'jobChange' => $this->percentChange($jobs->total, $previousJobCount),
@@ -60,20 +59,11 @@ class DashboardController extends Controller
         ]);
     }
 
-    private function financialTotals(CarbonImmutable $from, CarbonImmutable $to): object
-    {
-        return $this->journalDetails()
-            ->whereBetween('j.tanggal_jurnal', [$from->toDateString(), $to->toDateString()])
-            ->selectRaw("COALESCE(SUM(CASE WHEN c.kategori = 'Pendapatan' THEN d.nominal_kredit - d.nominal_debit ELSE 0 END), 0) as income")
-            ->selectRaw("COALESCE(SUM(CASE WHEN c.kategori = 'Beban' THEN d.nominal_debit - d.nominal_kredit ELSE 0 END), 0) as expense")
-            ->first();
-    }
-
     private function cashBalances(): Collection
     {
         return DB::table('jurnal_detail as d')
             ->join('coa as c', 'c.id_coa', '=', 'd.id_coa')
-            ->whereIn('c.kode_coa', ['101', '102'])
+            ->whereIn('c.kode_coa', Coa::CASH_BANK_CODES)
             ->selectRaw('c.kode_coa as account_code')
             ->selectRaw('SUM(d.nominal_debit - d.nominal_kredit) as balance')
             ->groupBy('account_code')
@@ -84,10 +74,11 @@ class DashboardController extends Controller
     {
         $start = $now->startOfMonth()->subMonths($months - 1);
         $dailyTotals = $this->journalDetails()
-            ->whereBetween('j.tanggal_jurnal', [$start->toDateString(), $now->toDateString()])
+            ->whereDate('j.tanggal_jurnal', '>=', $start->toDateString())
+            ->whereDate('j.tanggal_jurnal', '<=', $now->toDateString())
             ->select('j.tanggal_jurnal')
-            ->selectRaw("SUM(CASE WHEN c.kategori = 'Pendapatan' THEN d.nominal_kredit - d.nominal_debit ELSE 0 END) as income")
-            ->selectRaw("SUM(CASE WHEN c.kategori = 'Beban' THEN d.nominal_debit - d.nominal_kredit ELSE 0 END) as expense")
+            ->selectRaw("SUM(CASE WHEN c.kode_coa = '401' THEN d.nominal_kredit - d.nominal_debit ELSE 0 END) as income")
+            ->selectRaw("SUM(CASE WHEN c.kode_coa IN ('501', '502') THEN d.nominal_debit - d.nominal_kredit ELSE 0 END) as expense")
             ->groupBy('j.tanggal_jurnal')
             ->get()
             ->groupBy(fn (object $row): string => CarbonImmutable::parse($row->tanggal_jurnal)->format('Y-m'))
@@ -121,7 +112,8 @@ class DashboardController extends Controller
     private function jobSummary(CarbonImmutable $from, CarbonImmutable $to): object
     {
         $counts = DB::table('pekerjaan')
-            ->whereBetween('tanggal_pekerjaan', [$from->toDateString(), $to->toDateString()])
+            ->whereDate('tanggal_pekerjaan', '>=', $from->toDateString())
+            ->whereDate('tanggal_pekerjaan', '<=', $to->toDateString())
             ->select('status')
             ->selectRaw('COUNT(*) as total')
             ->groupBy('status')
@@ -137,7 +129,8 @@ class DashboardController extends Controller
     private function jobCount(CarbonImmutable $from, CarbonImmutable $to): int
     {
         return DB::table('pekerjaan')
-            ->whereBetween('tanggal_pekerjaan', [$from->toDateString(), $to->toDateString()])
+            ->whereDate('tanggal_pekerjaan', '>=', $from->toDateString())
+            ->whereDate('tanggal_pekerjaan', '<=', $to->toDateString())
             ->count();
     }
 
@@ -166,16 +159,20 @@ class DashboardController extends Controller
             ->leftJoin('biaya_otomatis_pembayaran as ba', 'ba.id_biaya_otomatis', '=', 'j.id_biaya_otomatis')
             ->leftJoin('pengeluaran as e', 'e.id_pengeluaran', '=', 'j.id_pengeluaran')
             ->leftJoin('transaksi_pendanaan as f', 'f.id_transaksi_pendanaan', '=', 'j.id_transaksi_pendanaan')
+            ->leftJoin('transfer_dana as td', 'td.id', '=', 'j.id_transfer_dana')
             ->select([
                 'j.id_jurnal',
                 'j.nomor_jurnal',
                 'j.tanggal_jurnal',
                 'j.keterangan',
+                'j.sumber_transaksi',
+                'j.jenis_jurnal',
                 'pe.kode_pekerjaan',
                 'ba.jenis_biaya',
                 'e.keterangan as keterangan_pengeluaran',
                 'e.kode_coa_beban',
                 'f.jenis_transaksi',
+                'td.nomor_transfer',
             ])
             ->orderByDesc('j.tanggal_jurnal')
             ->orderByDesc('j.id_jurnal')
@@ -189,7 +186,7 @@ class DashboardController extends Controller
         $amounts = DB::table('jurnal_detail as d')
             ->join('coa as c', 'c.id_coa', '=', 'd.id_coa')
             ->whereIn('d.id_jurnal', $journals->pluck('id_jurnal'))
-            ->whereIn('c.kode_coa', ['101', '102'])
+            ->whereIn('c.kode_coa', Coa::CASH_BANK_CODES)
             ->select('d.id_jurnal', 'c.kode_coa')
             ->selectRaw('SUM(d.nominal_debit - d.nominal_kredit) as amount')
             ->groupBy('d.id_jurnal', 'c.kode_coa')
@@ -207,10 +204,10 @@ class DashboardController extends Controller
             };
             $journal->title = match (true) {
                 $journal->kode_pekerjaan !== null => 'Pembayaran '.$journal->kode_pekerjaan,
-                $journal->jenis_biaya !== null => 'Biaya otomatis: '.$journal->jenis_biaya,
+                $journal->jenis_jurnal === 'Biaya Otomatis' => $journal->keterangan ?: 'Invoice Biaya Otomatis',
                 $journal->jenis_transaksi !== null => $journal->jenis_transaksi,
                 $journal->keterangan_pengeluaran !== null => $journal->keterangan_pengeluaran,
-                $journal->kode_coa_beban !== null => 'Pengeluaran COA '.$journal->kode_coa_beban,
+                $journal->nomor_transfer !== null => 'Transfer Dana '.$journal->nomor_transfer,
                 default => $journal->keterangan ?: $journal->nomor_jurnal,
             };
             $date = CarbonImmutable::parse($journal->tanggal_jurnal);

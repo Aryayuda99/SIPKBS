@@ -15,7 +15,7 @@
         @endif
         <a class="transaction-tab" href="{{ route('admin.pengeluaran.index') }}"><x-admin.icon name="trending-down" size="sm" />Pengeluaran</a>
         <a class="transaction-tab" href="{{ route('admin.pendanaan.index') }}"><x-admin.icon name="hand-coins" size="sm" />Modal &amp; Pinjaman</a>
-        <a class="transaction-tab" href="{{ route('admin.transfer-kas-bank.index') }}"><x-admin.icon name="arrow-left-right" size="sm" />Transfer Antar Kas/Bank</a>
+        <a class="transaction-tab" href="{{ route('admin.transfer.index') }}"><x-admin.icon name="arrow-left-right" size="sm" />Transfer Dana</a>
     </nav>
 
     @if (session('success'))
@@ -81,7 +81,7 @@
                                         data-date="{{ $item->tanggal_pekerjaan->format('d M Y') }}"
                                         data-customer="{{ $item->pelanggan?->nama_pelanggan ?? 'Pelanggan tidak tersedia' }}"
                                         data-phone="{{ $item->pelanggan?->no_telp ?? '—' }}"
-                                        data-work-address="{{ $item->alamat_lokasi_pekerjaan }}"
+                                        data-work-address="{{ $item->alamat_pekerjaan }}"
                                         data-service="{{ $item->jenis_layanan }}"
                                         data-value="Rp{{ number_format((float) $item->nilai_jasa, 0, ',', '.') }}"
                                         data-status="{{ $item->status }}"
@@ -112,7 +112,7 @@
 
     </section>
 
-    <div class="transaction-modal-backdrop" id="work-create-modal" data-modal hidden @if ($errors->hasAny(['pelanggan_id', 'nama_pelanggan', 'no_telp', 'alamat_pelanggan', 'tanggal_pekerjaan', 'alamat_lokasi_pekerjaan', 'nilai_jasa', 'keterangan'])) data-open-on-load="true" @endif>
+    <div class="transaction-modal-backdrop" id="work-create-modal" data-modal hidden @if ($errors->hasAny(['pelanggan_id', 'nama_pelanggan', 'no_telp', 'alamat_pelanggan', 'tanggal_pekerjaan', 'alamat_pekerjaan', 'nilai_jasa', 'keterangan'])) data-open-on-load="true" @endif>
         <section class="transaction-modal transaction-modal--create" role="dialog" aria-modal="true" aria-labelledby="work-create-title">
             <header class="transaction-modal-header">
                 <div><span class="transaction-eyebrow">BALI SUNARAN</span><h2 id="work-create-title">Tambah Pekerjaan</h2></div>
@@ -140,17 +140,12 @@
                             <input name="no_telp" id="customer-phone" maxlength="20" value="{{ old('no_telp', $pelanggan->firstWhere('id_pelanggan', old('pelanggan_id'))?->no_telp) }}" placeholder="08xx xxxx xxxx" required>
                             @error('no_telp')<small class="transaction-field-error">{{ $message }}</small>@enderror
                         </label>
-                        <div class="transaction-field">
-                            <label for="customer-address">Alamat</label>
-                            <input name="alamat_pelanggan" id="customer-address" value="{{ old('alamat_pelanggan', $pelanggan->firstWhere('id_pelanggan', old('pelanggan_id'))?->alamat) }}" placeholder="Alamat lengkap pelanggan" required>
+                        <label class="transaction-field">Alamat
+                            <input name="alamat_pelanggan" id="customer-address" value="{{ old('alamat_pekerjaan', old('alamat_pelanggan', $pelanggan->firstWhere('id_pelanggan', old('pelanggan_id'))?->alamat)) }}" placeholder="Alamat lengkap pelanggan / lokasi pekerjaan" required>
+                            <input type="hidden" name="alamat_pekerjaan" id="work-address" value="{{ old('alamat_pekerjaan', old('alamat_pelanggan', $pelanggan->firstWhere('id_pelanggan', old('pelanggan_id'))?->alamat)) }}">
                             @error('alamat_pelanggan')<small class="transaction-field-error">{{ $message }}</small>@enderror
-                            <label class="transaction-address-toggle"><input id="different-work-address" type="checkbox" @checked($errors->has('alamat_lokasi_pekerjaan') || (old('alamat_lokasi_pekerjaan') && old('alamat_lokasi_pekerjaan') !== old('alamat_pelanggan')))> Lokasi pekerjaan berbeda</label>
-                            <div class="transaction-work-address-field" id="work-address-field" @if (! old('alamat_lokasi_pekerjaan') || old('alamat_lokasi_pekerjaan') === old('alamat_pelanggan')) hidden @endif>
-                                <span>Alamat lokasi pekerjaan</span>
-                                <input name="alamat_lokasi_pekerjaan" id="work-address" value="{{ old('alamat_lokasi_pekerjaan', old('alamat_pelanggan', $pelanggan->firstWhere('id_pelanggan', old('pelanggan_id'))?->alamat)) }}" placeholder="Alamat lokasi pekerjaan" required>
-                                @error('alamat_lokasi_pekerjaan')<small class="transaction-field-error">{{ $message }}</small>@enderror
-                            </div>
-                        </div>
+                            @error('alamat_pekerjaan')<small class="transaction-field-error">{{ $message }}</small>@enderror
+                        </label>
                         <label class="transaction-field">Tanggal pekerjaan
                             <input type="date" name="tanggal_pekerjaan" value="{{ old('tanggal_pekerjaan') }}" required>
                             @error('tanggal_pekerjaan')<small class="transaction-field-error">{{ $message }}</small>@enderror
