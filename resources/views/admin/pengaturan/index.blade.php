@@ -406,7 +406,7 @@
                             @forelse($coas as $coa)
                                 <tr>
                                     <td><span class="settings-code">{{ $coa->kode_coa }}</span></td>
-                                    <td>{{ $coa->nama_akun }}</td>
+                                    <td>{{ $coa->nama_tampil }}</td>
                                     <td><span class="settings-category settings-category--{{ \Illuminate\Support\Str::slug($coa->kategori) }}">{{ $coa->kategori }}</span></td>
                                     <td>{{ $coa->posisi_normal }}</td>
                                     <td>

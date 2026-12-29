@@ -40,7 +40,7 @@
                 <select class="journal-account-select" name="akun" aria-label="Filter akun">
                     <option value="">Semua Akun</option>
                     @foreach ($accounts as $account)
-                        <option value="{{ $account->kode_coa }}" @selected($filters['akun'] === $account->kode_coa)>{{ $account->kode_coa }} — {{ $account->nama_akun }}</option>
+                        <option value="{{ $account->kode_coa }}" @selected($filters['akun'] === $account->kode_coa)>{{ $account->kode_coa }} — {{ $account->nama_tampil }}</option>
                     @endforeach
                 </select>
                 <input type="hidden" name="tanggal_awal" value="{{ $filters['tanggal_awal'] }}">
@@ -89,7 +89,7 @@
                                 <td><span class="journal-reference">{{ $detail->referensi }}</span></td>
                                 <td>{{ $detail->keterangan_tampil }}</td>
                                 <td><span class="journal-account-code">{{ $detail->coa?->kode_coa ?? '—' }}</span></td>
-                                <td>{{ $detail->coa?->nama_akun ?? 'Akun tidak ditemukan' }}</td>
+                                <td>{{ $detail->coa?->nama_tampil ?? $detail->coa?->nama_akun ?? 'Akun tidak ditemukan' }}</td>
                                 <td class="text-right">{{ (float) $detail->nominal_debit > 0 ? 'Rp'.number_format((float) $detail->nominal_debit, 0, ',', '.') : '—' }}</td>
                                 <td class="text-right">{{ (float) $detail->nominal_kredit > 0 ? 'Rp'.number_format((float) $detail->nominal_kredit, 0, ',', '.') : '—' }}</td>
                             </tr>
@@ -122,7 +122,7 @@
                         <input type="search" name="search" value="{{ $filters['search'] }}" placeholder="Contoh: TRX-250617-P0001">
                     </label>
                     <label class="transaction-field">Akun
-                        <select name="akun"><option value="">Semua Akun</option>@foreach ($accounts as $account)<option value="{{ $account->kode_coa }}" @selected($filters['akun'] === $account->kode_coa)>{{ $account->kode_coa }} — {{ $account->nama_akun }}</option>@endforeach</select>
+                        <select name="akun"><option value="">Semua Akun</option>@foreach ($accounts as $account)<option value="{{ $account->kode_coa }}" @selected($filters['akun'] === $account->kode_coa)>{{ $account->kode_coa }} — {{ $account->nama_tampil }}</option>@endforeach</select>
                     </label>
                     <div class="journal-date-fields">
                         <label class="transaction-field">Tanggal Mulai<input type="date" name="tanggal_awal" value="{{ $filters['tanggal_awal'] }}"></label>

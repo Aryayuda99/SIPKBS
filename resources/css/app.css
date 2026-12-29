@@ -179,6 +179,11 @@ svg.icon-active-bold.lucide-chart-no-axes-combined path:not(:nth-of-type(4)) {
 .invalid-feedback.d-block { display: block; }
 .input-wrap .form-control.is-invalid { border-color: #d96a76; }
 .login-alert { padding: 12px 14px; border: 1px solid #f0c9ce; background: #fff4f5; color: #a83443; line-height: 1.5; }
+.login-alert--success { border-color: #bfe6d2; background: #edf9f2; color: #15774b; }
+.login-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.login-meta-row .remember-check { margin-top: 0; }
+.login-link { display: inline-flex; align-items: center; gap: 5px; color: var(--blue); font-size: 11px; font-weight: 700; text-decoration: none; }
+.login-link:hover { text-decoration: underline; }
 .d-none { display: none !important; }
 .remember-check { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
 .remember-check .form-check-input { width: 15px; height: 15px; margin: 0; accent-color: var(--blue); }
@@ -219,7 +224,7 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .admin-brand strong { color: #fff; font-size: 14px; }
 .admin-brand small { margin-top: 4px; color: #a9bad5; font-size: 10px; }
 .sidebar-label { margin: 27px 13px 10px; color: #91a8cb; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-.sidebar-nav { display: grid; gap: 5px; }
+.sidebar-nav { display: grid; gap: 5px; flex: 1 1 auto; min-height: 0; align-content: start; overflow-y: auto; padding-bottom: 12px; }
 .sidebar-nav a { display: flex; min-height: 47px; align-items: center; gap: 13px; padding: 0 13px; border-radius: 9px; color: #c2d0e5; font-size: 12px; text-decoration: none; transition: background .15s ease, color .15s ease; }
 .sidebar-nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
 .sidebar-nav a.is-active { --icon-cutout-color: #2b67de; background: linear-gradient(110deg, #2864dc, #3977e8); color: #fff; box-shadow: 0 5px 14px rgba(0,0,0,.12); }
@@ -232,7 +237,7 @@ body.admin-page { min-width: 320px; min-height: 100vh; margin: 0; background: #f
 .sidebar-help strong { color: #fff; font-size: 11px; }
 .sidebar-help p { margin: 8px 0 10px; color: #a9bad5; font-size: 10px; line-height: 1.55; }
 .sidebar-help a { display: inline-flex; align-items: center; gap: 4px; color: #c7d9f6; font-size: 10px; font-weight: 700; text-decoration: none; }
-.sidebar-user { display: flex; align-items: center; gap: 9px; margin-top: 14px; padding: 12px 0 0; border-top: 1px solid rgba(255,255,255,.1); }
+.sidebar-user { display: flex; align-items: center; gap: 9px; margin-top: auto; padding: 12px 0 0; border-top: 1px solid rgba(255,255,255,.1); }
 .avatar { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 10px; background: #e4ecff; color: #2863d9; font-size: 10px; font-weight: 800; }
 .sidebar-user strong { max-width: 145px; overflow: hidden; color: #fff; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-user small { margin-top: 4px; color: #91a8cb; font-size: 9px; }

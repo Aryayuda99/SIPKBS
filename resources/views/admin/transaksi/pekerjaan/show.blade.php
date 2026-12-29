@@ -20,7 +20,7 @@
             <div><dt>Nomor telepon</dt><dd>{{ $pekerjaan->pelanggan?->no_telp ?? '—' }}</dd></div>
             <div><dt>Alamat pelanggan</dt><dd>{{ $pekerjaan->pelanggan?->alamat ?? '—' }}</dd></div>
             <div><dt>Tanggal pekerjaan</dt><dd>{{ $pekerjaan->tanggal_pekerjaan->format('d M Y') }}</dd></div>
-            <div><dt>Alamat lokasi pekerjaan</dt><dd>{{ $pekerjaan->alamat_lokasi_pekerjaan }}</dd></div>
+            <div><dt>Alamat pekerjaan</dt><dd>{{ $pekerjaan->alamat_pekerjaan }}</dd></div>
             <div><dt>Jenis layanan</dt><dd>{{ $pekerjaan->jenis_layanan }}</dd></div>
             <div><dt>Nilai jasa</dt><dd>Rp{{ number_format((float) $pekerjaan->nilai_jasa, 0, ',', '.') }}</dd></div>
             <div><dt>Catatan</dt><dd>{{ $pekerjaan->keterangan ?: '—' }}</dd></div>

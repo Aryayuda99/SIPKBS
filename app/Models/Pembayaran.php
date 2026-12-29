@@ -3,8 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pembayaran extends Model
 {
@@ -13,8 +14,13 @@ class Pembayaran extends Model
     protected $primaryKey = 'id_pembayaran';
 
     protected $fillable = [
-        'id_pekerjaan', 'tanggal_pembayaran', 'nominal_pembayaran',
-        'metode_pembayaran', 'kode_akun_penerimaan', 'bukti_pembayaran', 'keterangan',
+        'id_pekerjaan',
+        'tanggal_pembayaran',
+        'nominal_pembayaran',
+        'metode_pembayaran',
+        'kode_akun_penerimaan',
+        'bukti_pembayaran',
+        'keterangan',
     ];
 
     protected function casts(): array
@@ -35,8 +41,21 @@ class Pembayaran extends Model
         return $this->belongsTo(Pekerjaan::class, 'id_pekerjaan', 'id_pekerjaan');
     }
 
-    public function jurnal(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function jurnal(): HasOne
     {
         return $this->hasOne(JurnalUmum::class, 'id_pembayaran', 'id_pembayaran');
+    }
+
+    public function jurnalBiayaOtomatis(): HasOne
+    {
+        return $this->hasOne(JurnalUmum::class, 'sumber_transaksi_id', 'id_pembayaran')
+            ->where('sumber_transaksi', 'Pembayaran')
+            ->where('jenis_jurnal', 'Biaya Otomatis');
+    }
+
+    public function jurnals(): HasMany
+    {
+        return $this->hasMany(JurnalUmum::class, 'sumber_transaksi_id', 'id_pembayaran')
+            ->where('sumber_transaksi', 'Pembayaran');
     }
 }

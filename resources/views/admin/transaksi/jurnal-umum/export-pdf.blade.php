@@ -42,7 +42,7 @@
                     <td>{{ $detail->referensi }}</td>
                     <td>{{ $detail->keterangan_tampil }}</td>
                     <td>{{ $detail->coa?->kode_coa ?? '—' }}</td>
-                    <td>{{ $detail->coa?->nama_akun ?? 'Akun tidak ditemukan' }}</td>
+                    <td>{{ $detail->coa?->nama_tampil ?? $detail->coa?->nama_akun ?? 'Akun tidak ditemukan' }}</td>
                     <td class="number">{{ (float) $detail->nominal_debit > 0 ? 'Rp'.number_format((float) $detail->nominal_debit, 0, ',', '.') : '—' }}</td>
                     <td class="number">{{ (float) $detail->nominal_kredit > 0 ? 'Rp'.number_format((float) $detail->nominal_kredit, 0, ',', '.') : '—' }}</td>
                 </tr>

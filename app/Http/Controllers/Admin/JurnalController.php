@@ -49,15 +49,16 @@ class JurnalController extends Controller
         return response()->streamDownload(function () use ($rows): void {
             $stream = fopen('php://output', 'w');
             fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['Tanggal', 'Nomor Referensi', 'Keterangan', 'Kode Akun', 'Nama Akun', 'Debit', 'Kredit']);
+            fputcsv($stream, ['Tanggal', 'Nomor Referensi', 'Sumber Transaksi', 'Keterangan', 'Kode Akun', 'Nama Akun', 'Debit', 'Kredit']);
 
             foreach ($rows as $detail) {
                 fputcsv($stream, [
                     $detail->tanggal_label,
                     $detail->referensi,
+                    $detail->jurnal?->sumber_transaksi ?? '-',
                     $detail->keterangan_tampil,
                     $detail->coa?->kode_coa,
-                    $detail->coa?->nama_akun,
+                    $detail->coa?->nama_tampil ?? $detail->coa?->nama_akun,
                     (float) $detail->nominal_debit,
                     (float) $detail->nominal_kredit,
                 ]);
@@ -118,7 +119,13 @@ class JurnalController extends Controller
             if ($reference = $this->parseReference($search)) {
                 $query->whereHas('jurnal', function (Builder $journal) use ($reference): void {
                     $journal->whereDate('tanggal_jurnal', $reference['date'])
-                        ->where($reference['column'], $reference['id']);
+                        ->where(function (Builder $sourceMatch) use ($reference): void {
+                            $sourceMatch->where($reference['column'], $reference['id'])
+                                ->orWhere(function (Builder $unified) use ($reference): void {
+                                    $unified->where('sumber_transaksi', $reference['sumber'])
+                                        ->where('sumber_transaksi_id', $reference['id']);
+                                });
+                        });
                 });
             } else {
                 $like = '%'.$search.'%';
@@ -126,6 +133,7 @@ class JurnalController extends Controller
                     $detail->where('jurnal_detail.keterangan', 'like', $like)
                         ->orWhereHas('jurnal', fn (Builder $journal) => $journal
                             ->where('nomor_jurnal', 'like', $like)
+                            ->orWhere('sumber_transaksi', 'like', $like)
                             ->orWhere('keterangan', 'like', $like))
                         ->orWhereHas('coa', fn (Builder $coa) => $coa
                             ->where('kode_coa', 'like', $like)
@@ -153,14 +161,22 @@ class JurnalController extends Controller
             return null;
         }
 
+        $code = strtoupper($matches[2]);
+
         return [
             'date' => $date->toDateString(),
-            'column' => match (strtoupper($matches[2])) {
+            'column' => match ($code) {
                 'P' => 'id_pembayaran',
                 'C' => 'id_biaya_otomatis',
                 'E' => 'id_pengeluaran',
                 'F' => 'id_transaksi_pendanaan',
-                'T' => 'id_transfer_kas_bank',
+                'T' => 'id_transfer_dana',
+            },
+            'sumber' => match ($code) {
+                'P', 'C' => 'Pembayaran',
+                'E' => 'Pengeluaran',
+                'F' => 'Pendanaan',
+                'T' => 'Transfer',
             },
             'id' => (int) $matches[3],
         ];
@@ -171,11 +187,11 @@ class JurnalController extends Controller
         return $details->each(function (JurnalDetail $detail): void {
             $journal = $detail->jurnal;
             $source = match (true) {
-                (bool) $journal?->id_pembayaran => ['P', $journal->id_pembayaran],
-                (bool) $journal?->id_biaya_otomatis => ['C', $journal->id_biaya_otomatis],
-                (bool) $journal?->id_pengeluaran => ['E', $journal->id_pengeluaran],
-                (bool) $journal?->id_transaksi_pendanaan => ['F', $journal->id_transaksi_pendanaan],
-                (bool) $journal?->id_transfer_kas_bank => ['T', $journal->id_transfer_kas_bank],
+                $journal?->jenis_jurnal === 'Biaya Otomatis' => ['C', $journal->sumber_transaksi_id ?? $journal->id_biaya_otomatis],
+                $journal?->sumber_transaksi === 'Pembayaran' || (bool) $journal?->id_pembayaran => ['P', $journal->sumber_transaksi_id ?? $journal->id_pembayaran],
+                $journal?->sumber_transaksi === 'Pengeluaran' || (bool) $journal?->id_pengeluaran => ['E', $journal->sumber_transaksi_id ?? $journal->id_pengeluaran],
+                $journal?->sumber_transaksi === 'Pendanaan' || (bool) $journal?->id_transaksi_pendanaan => ['F', $journal->sumber_transaksi_id ?? $journal->id_transaksi_pendanaan],
+                $journal?->sumber_transaksi === 'Transfer' || (bool) $journal?->id_transfer_dana || (bool) $journal?->id_transfer_kas_bank => ['T', $journal->sumber_transaksi_id ?? $journal->id_transfer_dana ?? $journal->id_transfer_kas_bank],
                 default => null,
             };
             $date = CarbonImmutable::parse($journal?->tanggal_jurnal);
@@ -186,8 +202,8 @@ class JurnalController extends Controller
                 : ($journal?->nomor_jurnal ?? '—');
             $detail->keterangan_tampil = $detail->keterangan ?: ($journal?->keterangan ?: '—');
 
-            if ($journal?->id_biaya_otomatis) {
-                $detail->keterangan_tampil = 'Biaya otomatis: '.($detail->keterangan ?: $journal->keterangan ?: '');
+            if ($journal?->jenis_jurnal === 'Biaya Otomatis' && ! str_starts_with(strtolower($detail->keterangan_tampil), 'biaya')) {
+                $detail->keterangan_tampil = 'Biaya otomatis: '.$detail->keterangan_tampil;
             }
         });
     }

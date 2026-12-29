@@ -21,7 +21,7 @@
                 <label class="transaction-field">Nomor telepon<input value="{{ $pekerjaan->pelanggan?->no_telp }}" readonly></label>
                 <label class="transaction-field">Tanggal pekerjaan<input type="date" name="tanggal_pekerjaan" value="{{ old('tanggal_pekerjaan', $pekerjaan->tanggal_pekerjaan->format('Y-m-d')) }}" required></label>
                 <label class="transaction-field">Jenis layanan<input value="Jasa Kuras Limbah" readonly></label>
-                <label class="transaction-field transaction-field--wide">Alamat lokasi pekerjaan<textarea name="alamat_lokasi_pekerjaan" rows="2" required>{{ old('alamat_lokasi_pekerjaan', $pekerjaan->alamat_lokasi_pekerjaan) }}</textarea></label>
+                <label class="transaction-field transaction-field--wide">Alamat pekerjaan<textarea name="alamat_pekerjaan" rows="2" required>{{ old('alamat_pekerjaan', $pekerjaan->alamat_pekerjaan) }}</textarea></label>
                 <label class="transaction-field">Nilai jasa (Rp)<input type="number" name="nilai_jasa" min="1" step="1" value="{{ old('nilai_jasa', (int) $pekerjaan->nilai_jasa) }}" required></label>
                 <label class="transaction-field">Status pekerjaan<input value="{{ $pekerjaan->status }}" readonly></label>
                 <label class="transaction-field transaction-field--wide">Catatan tambahan<textarea name="keterangan" rows="3">{{ old('keterangan', $pekerjaan->keterangan) }}</textarea></label>

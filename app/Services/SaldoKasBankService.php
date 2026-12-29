@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Coa;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -89,7 +90,7 @@ class SaldoKasBankService
         return $accounts->mapWithKeys(fn ($account): array => [
             $account->kode_coa => [
                 'id_coa' => (int) $account->id_coa,
-                'nama_akun' => $account->nama_akun,
+                'nama_akun' => Coa::displayNameFor((string) $account->kode_coa, (string) $account->nama_akun),
                 'saldo_sen' => self::toCents($totals[$account->id_coa] ?? 0),
             ],
         ])->all();
