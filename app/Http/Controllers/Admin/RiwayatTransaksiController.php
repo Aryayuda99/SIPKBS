@@ -35,7 +35,7 @@ class RiwayatTransaksiController extends Controller
             'detail' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $transaksi = $service->paginate($filters);
+        $transaksi = $service->getAll($filters);
         $detail = ! empty($filters['detail']) ? $service->detail($filters['detail']) : null;
         $accounts = Coa::query()->orderBy('kode_coa')->get(['kode_coa', 'nama_akun']);
 

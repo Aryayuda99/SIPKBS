@@ -98,12 +98,6 @@
                 </tbody>
             </table>
         </div>
-        @if ($transaksi instanceof \Illuminate\Contracts\Pagination\Paginator || $transaksi instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
-            <div class="transaction-pagination history-pagination">
-                <span>Menampilkan {{ $transaksi->firstItem() ?? 0 }}–{{ $transaksi->lastItem() ?? 0 }} dari {{ $transaksi->total() }} transaksi</span>
-                {{ $transaksi->links() }}
-            </div>
-        @endif
     </section>
 
     @if ($detail)

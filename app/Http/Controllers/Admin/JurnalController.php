@@ -26,16 +26,15 @@ class JurnalController extends Controller
         $totalDebit = (clone $query)->sum('jurnal_detail.nominal_debit');
         $totalKredit = (clone $query)->sum('jurnal_detail.nominal_kredit');
 
-        $details = (clone $query)
-            ->orderByDesc(JurnalUmum::query()
-                ->select('tanggal_jurnal')
-                ->whereColumn('jurnal_umum.id_jurnal', 'jurnal_detail.id_jurnal'))
-            ->orderByDesc('jurnal_detail.id_jurnal')
-            ->orderBy('jurnal_detail.id_jurnal_detail')
-            ->paginate(15)
-            ->withQueryString();
-
-        $details->setCollection($this->presentDetails($details->getCollection()));
+        $details = $this->presentDetails(
+            (clone $query)
+                ->orderByDesc(JurnalUmum::query()
+                    ->select('tanggal_jurnal')
+                    ->whereColumn('jurnal_umum.id_jurnal', 'jurnal_detail.id_jurnal'))
+                ->orderByDesc('jurnal_detail.id_jurnal')
+                ->orderBy('jurnal_detail.id_jurnal_detail')
+                ->get()
+        );
 
         return view('admin.transaksi.jurnal-umum.index', [
             'details' => $details,

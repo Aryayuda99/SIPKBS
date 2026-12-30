@@ -73,7 +73,7 @@
 
         <section class="journal-table-panel" aria-labelledby="journal-table-title">
             <div class="journal-table-heading">
-                <div><h2 id="journal-table-title">Daftar Jurnal Umum</h2><p>{{ $details->total() }} baris jurnal sesuai filter</p></div>
+                <div><h2 id="journal-table-title">Daftar Jurnal Umum</h2><p>{{ $details->count() }} baris jurnal sesuai filter</p></div>
             </div>
             <div class="journal-table-scroll">
                 <table class="journal-table">
@@ -116,7 +116,6 @@
                     </tfoot>
                 </table>
             </div>
-            <div class="journal-pagination">{{ $details->links() }}</div>
         </section>
     </div>
 

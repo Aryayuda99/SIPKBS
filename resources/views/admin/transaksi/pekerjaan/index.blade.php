@@ -63,7 +63,7 @@
         <div class="transaction-table-wrap transaction-work-table-wrap">
             <table class="transaction-table transaction-work-table">
                 <thead><tr>
-                    <th>ID Pekerjaan <span class="work-total-count">({{ $pekerjaan->total() }})</span></th><th>Tanggal</th><th>Pelanggan</th><th>Nilai Jasa</th><th>Status</th><th>Aksi</th>
+                    <th>ID Pekerjaan <span class="work-total-count">({{ $pekerjaan->count() }})</span></th><th>Tanggal</th><th>Pelanggan</th><th>Nilai Jasa</th><th>Status</th><th>Aksi</th>
                 </tr></thead>
                 <tbody>
                     @forelse ($pekerjaan as $item)
@@ -109,13 +109,6 @@
                 </tbody>
             </table>
         </div>
-
-        @if ($pekerjaan->hasPages())
-            <div class="transaction-pagination">
-                <span>Menampilkan {{ $pekerjaan->firstItem() ?? 0 }}–{{ $pekerjaan->lastItem() ?? 0 }} dari {{ $pekerjaan->total() }} pekerjaan</span>
-                {{ $pekerjaan->links() }}
-            </div>
-        @endif
 
     </section>
 

@@ -35,7 +35,7 @@ class TransferDanaController extends Controller
             ->with(['akunAsal', 'akunTujuan', 'creator'])
             ->orderByDesc('tanggal_transfer')
             ->orderByDesc('id')
-            ->paginate(10);
+            ->get();
 
         return view('admin.transaksi.transfer.index', [
             'akunKasBank' => $akunKasBank,

@@ -12,11 +12,30 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class RiwayatTransaksiService
 {
+    public function getAll(array $filters): Collection
+    {
+        return $this->filteredQuery($filters)
+            ->get()
+            ->map(fn (object $item): object => $this->transformHistoryItem($item));
+    }
+
     public function paginate(array $filters): LengthAwarePaginator
+    {
+        $paginator = $this->filteredQuery($filters)
+            ->paginate(10)
+            ->withQueryString();
+
+        $paginator->getCollection()->transform(fn (object $item): object => $this->transformHistoryItem($item));
+
+        return $paginator;
+    }
+
+    private function filteredQuery(array $filters): Builder
     {
         $history = $this->unionQuery();
         $query = DB::query()->fromSub($history, 'history')->select('history.*');
@@ -65,38 +84,35 @@ class RiwayatTransaksiService
             $query->whereDate('tanggal', '<=', $filters['sampai']);
         }
 
-        $paginator = $query
+        return $query
             ->orderByDesc('tanggal')
             ->orderByDesc('source_type')
-            ->orderByDesc('source_id')
-            ->paginate(10)
-            ->withQueryString();
+            ->orderByDesc('source_id');
+    }
 
-        $paginator->getCollection()->transform(function (object $item): object {
-            $item->key = $item->source_type.':'.$item->source_id;
-            $item->tanggalLabel = Carbon::parse($item->tanggal)->translatedFormat('d M Y');
-            $item->referensi = $this->reference($item->tanggal, $item->source_type, (int) $item->source_id);
-            $item->sumber_dana = Coa::displayNameFor((string) $item->kode_sumber, (string) $item->sumber_dana);
+    private function transformHistoryItem(object $item): object
+    {
+        $item->key = $item->source_type.':'.$item->source_id;
+        $item->tanggalLabel = Carbon::parse($item->tanggal)->translatedFormat('d M Y');
+        $item->referensi = $this->reference($item->tanggal, $item->source_type, (int) $item->source_id);
+        $item->sumber_dana = Coa::displayNameFor((string) $item->kode_sumber, (string) $item->sumber_dana);
 
-            if ($item->source_type !== 'transfer') {
-                $item->nama_akun = Coa::displayNameFor((string) $item->kode_coa, (string) $item->nama_akun);
-            }
+        if ($item->source_type !== 'transfer') {
+            $item->nama_akun = Coa::displayNameFor((string) $item->kode_coa, (string) $item->nama_akun);
+        }
 
-            if ($item->source_type === 'pembayaran') {
-                $item->keterangan = $item->related_code ? 'Pembayaran pekerjaan '.$item->related_code : $item->keterangan;
-            } elseif ($item->source_type === 'biaya') {
-                $item->keterangan = 'Biaya '.$item->keterangan.' pekerjaan '.$item->related_code;
-            } elseif ($item->source_type === 'transfer') {
-                $item->referensi = $item->related_code;
-            }
+        if ($item->source_type === 'pembayaran') {
+            $item->keterangan = $item->related_code ? 'Pembayaran pekerjaan '.$item->related_code : $item->keterangan;
+        } elseif ($item->source_type === 'biaya') {
+            $item->keterangan = 'Biaya '.$item->keterangan.' pekerjaan '.$item->related_code;
+        } elseif ($item->source_type === 'transfer') {
+            $item->referensi = $item->related_code;
+        }
 
-            $item->is_transfer = $item->source_type === 'transfer';
-            $item->can_delete = in_array($item->source_type, ['pembayaran', 'pengeluaran', 'pendanaan', 'transfer'], true);
+        $item->is_transfer = $item->source_type === 'transfer';
+        $item->can_delete = in_array($item->source_type, ['pembayaran', 'pengeluaran', 'pendanaan', 'transfer'], true);
 
-            return $item;
-        });
-
-        return $paginator;
+        return $item;
     }
 
     public function detail(string $key): object
