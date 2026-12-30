@@ -9,6 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class PelangganController extends Controller
@@ -17,6 +18,7 @@ class PelangganController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', Rule::in(['pekerjaan_desc', 'pekerjaan_asc'])],
         ]);
 
         $query = Pelanggan::query()->withCount('pekerjaan');
@@ -30,10 +32,17 @@ class PelangganController extends Controller
             });
         }
 
-        $pelanggan = $query
-            ->orderBy('nama_pelanggan')
-            ->paginate(15)
-            ->withQueryString();
+        $sort = $filters['sort'] ?? null;
+
+        if ($sort === 'pekerjaan_desc') {
+            $query->orderByDesc('pekerjaan_count')->orderBy('nama_pelanggan');
+        } elseif ($sort === 'pekerjaan_asc') {
+            $query->orderBy('pekerjaan_count')->orderBy('nama_pelanggan');
+        } else {
+            $query->orderBy('nama_pelanggan');
+        }
+
+        $pelanggan = $query->get();
 
         return view('admin.pelanggan.index', compact('pelanggan', 'filters'));
     }

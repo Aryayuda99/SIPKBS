@@ -65,13 +65,17 @@ class PengaturanController extends Controller
             return back()->withErrors(['nilai' => 'Persentase upah tidak boleh lebih dari 100%.'])->withInput();
         }
 
-        $created = DB::transaction(function () use ($validated): bool {
+        $created = DB::transaction(function () use ($validated, $request): bool {
             $setting = PengaturanBiayaOtomatis::query()->firstOrNew([
                 'jenis_biaya' => $validated['jenis_biaya'],
             ]);
             $created = !$setting->exists;
             $setting->jenis_perhitungan = $validated['jenis_biaya'] === 'Upah Pekerja' ? 'Persentase' : 'Tetap';
             $setting->nilai = $validated['nilai'];
+            $setting->is_active = $request->has('is_active')
+                ? $request->boolean('is_active')
+                : ($setting->exists ? (bool) $setting->is_active : true);
+            $setting->updated_by = $request->user()?->id;
             $setting->save();
 
             return $created;

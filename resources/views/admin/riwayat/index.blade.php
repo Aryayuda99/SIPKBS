@@ -2,10 +2,26 @@
 
 @section('title', 'Riwayat Transaksi | Admin Bali Sunaran')
 @section('heading', 'Riwayat Transaksi')
-@section('description', 'Seluruh transaksi keuangan tercatat')
+@section('description', 'Seluruh transaksi keuangan tercatat beserta penelusuran jurnal dan rollback atomik')
 @section('current', 'Riwayat Transaksi')
 
 @section('content')
+    @if (session('success'))
+        <div class="transaction-alert transaction-alert--success" role="status"><x-admin.icon name="circle-check" size="sm" /><span>{{ session('success') }}</span></div>
+    @endif
+    @if (session('error'))
+        <div class="transaction-alert transaction-alert--error" role="alert"><x-admin.icon name="triangle-alert" size="sm" /><span>{{ session('error') }}</span></div>
+    @endif
+    @if ($errors->any())
+        <div class="transaction-alert transaction-alert--error" role="alert">
+            <x-admin.icon name="triangle-alert" size="sm" />
+            <div>
+                <strong>Tindakan tidak dapat diproses.</strong>
+                <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
+        </div>
+    @endif
+
     <section class="transaction-card history-filter-card" aria-label="Filter riwayat transaksi">
         <form class="history-filters" method="GET" action="{{ route('admin.riwayat.index') }}">
             <label class="history-search">
@@ -47,6 +63,12 @@
                 </tr></thead>
                 <tbody>
                     @forelse ($transaksi as $item)
+                        @php
+                            $isTransfer = (bool) ($item->is_transfer ?? ($item->source_type === 'transfer'));
+                            $confirmMessage = $item->source_type === 'pembayaran'
+                                ? 'Batalkan pembayaran '.$item->referensi.'? Jurnal pendapatan & 1 invoice biaya otomatis akan dihapus, rincian biaya otomatis dibersihkan, dan status pekerjaan dikembalikan menjadi Dipesan.'
+                                : 'Hapus transaksi '.$item->referensi.'? Jurnal terkait akan dihapus dan saldo akun akan dipulihkan secara atomik.';
+                        @endphp
                         <tr>
                             <td>{{ $item->tanggalLabel }}</td>
                             <td><strong class="history-reference">{{ $item->referensi }}</strong></td>
@@ -54,8 +76,21 @@
                             <td>{{ $item->kategori_akun }} · {{ $item->kode_coa }} — {{ $item->nama_akun }}</td>
                             <td><span class="history-type history-type--{{ \Illuminate\Support\Str::slug($item->jenis) }}">{{ $item->jenis }}</span></td>
                             <td>{{ $item->sumber_dana }}</td>
-                            <td class="history-amount {{ (float) $item->nominal < 0 ? 'history-amount--out' : 'history-amount--in' }}">{{ (float) $item->nominal < 0 ? '−' : '+' }}Rp{{ number_format(abs((float) $item->nominal), 0, ',', '.') }}</td>
-                            <td><a class="history-detail-link" href="{{ route('admin.riwayat.index', array_merge(request()->query(), ['detail' => $item->key])) }}"><x-admin.icon name="eye" size="sm" />Detail</a></td>
+                            <td class="history-amount {{ $isTransfer ? '' : ((float) $item->nominal < 0 ? 'history-amount--out' : 'history-amount--in') }}" @if ($isTransfer) style="color:#2866df" @endif>{{ $isTransfer ? '⇄ ' : ((float) $item->nominal < 0 ? '−' : '+') }}Rp{{ number_format(abs((float) $item->nominal), 0, ',', '.') }}</td>
+                            <td>
+                                <div class="transaction-row-actions">
+                                    <a class="history-detail-link" href="{{ route('admin.riwayat.index', array_merge(request()->query(), ['detail' => $item->key])) }}"><x-admin.icon name="eye" size="sm" />Detail</a>
+                                    @if ($item->can_delete)
+                                        <form class="transaction-delete-form" action="{{ route('admin.riwayat.destroy', array_merge(['source' => $item->source_type, 'id' => $item->source_id], request()->except(['detail', 'page']))) }}" method="POST" onsubmit="return confirm(@js($confirmMessage))">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="transaction-icon-action transaction-icon-action--danger" type="submit" aria-label="Hapus dan rollback {{ $item->referensi }}" title="Hapus / Rollback Transaksi">
+                                                <x-admin.icon name="trash-2" size="sm" />
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="8"><div class="transaction-empty"><strong>Tidak ada transaksi yang sesuai</strong><span>Ubah filter atau kata kunci untuk melihat transaksi lainnya.</span></div></td></tr>
@@ -63,16 +98,17 @@
                 </tbody>
             </table>
         </div>
-        @if ($transaksi instanceof \Illuminate\Contracts\Pagination\Paginator || $transaksi instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
-            <div class="transaction-pagination history-pagination">
-                <span>Menampilkan {{ $transaksi->firstItem() ?? 0 }}–{{ $transaksi->lastItem() ?? 0 }} dari {{ $transaksi->total() }} transaksi</span>
-                {{ $transaksi->links() }}
-            </div>
-        @endif
     </section>
 
     @if ($detail)
-        @php($signedAmount = (float) $detail->nominal)
+        @php
+            $signedAmount = (float) $detail->nominal;
+            $detailIsTransfer = (bool) ($detail->is_transfer ?? ($detail->jenis === 'Transfer'));
+            $detailCanDelete = in_array($detail->sourceType, ['pembayaran', 'pengeluaran', 'pendanaan', 'transfer'], true);
+            $detailConfirmMessage = $detail->sourceType === 'pembayaran'
+                ? 'Batalkan pembayaran '.$detail->referensi.'? Jurnal pendapatan & 1 invoice biaya otomatis akan dihapus, rincian biaya otomatis dibersihkan, dan status pekerjaan dikembalikan menjadi Dipesan.'
+                : 'Hapus transaksi '.$detail->referensi.'? Jurnal terkait akan dihapus dan saldo akun akan dipulihkan secara atomik.';
+        @endphp
         <div class="transaction-modal-backdrop" id="history-detail-modal" data-modal data-open-on-load="true" hidden>
             <section class="transaction-modal history-detail-modal" role="dialog" aria-modal="true" aria-labelledby="history-detail-title">
                 <header class="transaction-modal-header">
@@ -80,10 +116,10 @@
                     <a class="transaction-modal-close" href="{{ route('admin.riwayat.index', request()->except('detail')) }}" aria-label="Tutup"><x-admin.icon name="x" size="sm" /></a>
                 </header>
                 <div class="history-detail-summary">
-                    <span class="history-detail-icon {{ $signedAmount < 0 ? 'history-detail-icon--out' : 'history-detail-icon--in' }}"><x-admin.icon :name="$signedAmount < 0 ? 'trending-down' : 'trending-up'" size="lg" /></span>
+                    <span class="history-detail-icon {{ $detailIsTransfer ? '' : ($signedAmount < 0 ? 'history-detail-icon--out' : 'history-detail-icon--in') }}" @if ($detailIsTransfer) style="background:#eaf1ff;color:#2866df" @endif><x-admin.icon :name="$detailIsTransfer ? 'arrow-left-right' : ($signedAmount < 0 ? 'trending-down' : 'trending-up')" size="lg" /></span>
                     <strong>{{ $detail->keterangan }}</strong>
                     <small>{{ $detail->referensi }}</small>
-                    <b class="{{ $signedAmount < 0 ? 'history-amount--out' : 'history-amount--in' }}">{{ $signedAmount < 0 ? '−' : '+' }}Rp{{ number_format(abs($signedAmount), 0, ',', '.') }}</b>
+                    <b class="{{ $detailIsTransfer ? '' : ($signedAmount < 0 ? 'history-amount--out' : 'history-amount--in') }}" @if ($detailIsTransfer) style="color:#2866df" @endif>{{ $detailIsTransfer ? '⇄ ' : ($signedAmount < 0 ? '−' : '+') }}Rp{{ number_format(abs($signedAmount), 0, ',', '.') }}</b>
                 </div>
                 <div class="history-detail-body">
                     <dl>
@@ -92,7 +128,7 @@
                         <div><dt>Kategori Akun</dt><dd>{{ $detail->kategori_akun }}</dd></div>
                         <div><dt>Akun COA</dt><dd>{{ $detail->kode_coa }} — {{ $detail->nama_akun }}</dd></div>
                         <div><dt>Sumber Dana</dt><dd>{{ $detail->kode_sumber }} — {{ $detail->sumber_dana }}</dd></div>
-                        @if ($detail->jenis === 'Transfer')
+                        @if ($detailIsTransfer)
                             <div><dt>Akun Tujuan</dt><dd>{{ $detail->kode_tujuan }} — {{ $detail->akun_tujuan }}</dd></div>
                         @endif
                         <div><dt>Bukti Transaksi</dt><dd>
@@ -104,6 +140,11 @@
                         </dd></div>
                     </dl>
                     <h3>Rincian Jurnal</h3>
+                    @if (! empty($detail->is_combined_invoice))
+                        <p class="payment-cost-note" style="margin: 0 0 10px;">
+                            Komponen biaya ini merupakan bagian dari <strong>1 invoice gabungan biaya otomatis</strong> (total <strong>Rp{{ number_format((float) ($detail->invoice_total ?? 0), 0, ',', '.') }}</strong>) yang dijurnal serentak pada akun 501 — Beban Langsung. Untuk membatalkan, hapus transaksi pembayaran induknya.
+                        </p>
+                    @endif
                     <div class="history-journal-table-wrap"><table class="transaction-table history-journal-table">
                         <thead><tr><th>Akun</th><th>Debit</th><th>Kredit</th></tr></thead>
                         <tbody>
@@ -115,7 +156,18 @@
                         </tbody>
                     </table></div>
                 </div>
-                <footer class="transaction-modal-footer"><a class="button button-quiet" href="{{ route('admin.riwayat.index', request()->except('detail')) }}">Tutup</a></footer>
+                <footer class="transaction-modal-footer">
+                    @if ($detailCanDelete)
+                        <form action="{{ route('admin.riwayat.destroy', array_merge(['source' => $detail->sourceType, 'id' => $detail->sourceId], request()->except(['detail', 'page']))) }}" method="POST" onsubmit="return confirm(@js($detailConfirmMessage))" style="margin-right:auto">
+                            @csrf
+                            @method('DELETE')
+                            <button class="button button-quiet" type="submit" style="color:#c62828;border-color:#f5c2c7;background:#fff1f1">
+                                <x-admin.icon name="trash-2" size="sm" />Hapus / Rollback
+                            </button>
+                        </form>
+                    @endif
+                    <a class="button button-quiet" href="{{ route('admin.riwayat.index', request()->except('detail')) }}">Tutup</a>
+                </footer>
             </section>
         </div>
     @endif

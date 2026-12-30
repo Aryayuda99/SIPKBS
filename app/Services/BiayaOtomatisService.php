@@ -33,12 +33,19 @@ class BiayaOtomatisService
         $nilaiMakan = (string) ($makan?->nilai ?? '50000.00');
         $nilaiLimbah = (string) ($limbah?->nilai ?? '150000.00');
 
-        $nominalUpahSen = ($upah !== null && $upah->jenis_perhitungan !== 'Persentase')
-            ? SaldoKasBankService::toCents($nilaiUpah)
-            : (int) round($nilaiJasaSen * (float) $nilaiUpah / 100);
+        $nominalUpahSen = ($upah !== null && $upah->is_active === false)
+            ? 0
+            : (($upah !== null && $upah->jenis_perhitungan !== 'Persentase')
+                ? SaldoKasBankService::toCents($nilaiUpah)
+                : (int) round($nilaiJasaSen * (float) $nilaiUpah / 100));
 
-        $nominalMakanSen = SaldoKasBankService::toCents($nilaiMakan);
-        $nominalLimbahSen = SaldoKasBankService::toCents($nilaiLimbah);
+        $nominalMakanSen = ($makan !== null && $makan->is_active === false)
+            ? 0
+            : SaldoKasBankService::toCents($nilaiMakan);
+
+        $nominalLimbahSen = ($limbah !== null && $limbah->is_active === false)
+            ? 0
+            : SaldoKasBankService::toCents($nilaiLimbah);
 
         return [
             'Upah Pekerja' => self::fromCents($nominalUpahSen),

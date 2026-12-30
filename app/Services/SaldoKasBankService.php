@@ -44,10 +44,12 @@ class SaldoKasBankService
 
     public static function toCents(float|int|string $amount): int
     {
-        $formatted = number_format((float) $amount, 2, '.', '');
+        $numeric = (float) $amount;
+        $sign = $numeric < 0 ? -1 : 1;
+        $formatted = number_format(abs($numeric), 2, '.', '');
         [$whole, $fraction] = array_pad(explode('.', $formatted, 2), 2, '00');
 
-        return ((int) $whole * 100) + (int) $fraction;
+        return $sign * (((int) $whole * 100) + (int) $fraction);
     }
 
     public static function formatCents(int $amount): string

@@ -2,9 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\Coa;
 use App\Models\JurnalUmum;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class JurnalService
@@ -15,6 +19,10 @@ class JurnalService
         'Pendanaan',
         'Transfer',
     ];
+
+    public function __construct(
+        private readonly SaldoKasBankService $saldoKasBankService
+    ) {}
 
     /**
      * Membuat jurnal umum beserta detail secara atomik dengan validasi akuntansi ketat.
@@ -30,6 +38,7 @@ class JurnalService
         array $lines,
         string $jenisJurnal = 'Utama',
         array $legacyForeignKeys = [],
+        ?int $createdBy = null,
     ): JurnalUmum {
         if (! in_array($sumberTransaksi, self::ALLOWED_SOURCES, true)) {
             throw new RuntimeException('Sumber transaksi jurnal tidak valid.');
@@ -89,7 +98,8 @@ class JurnalService
             $description,
             $normalizedLines,
             $jenisJurnal,
-            $legacyForeignKeys
+            $legacyForeignKeys,
+            $createdBy
         ): JurnalUmum {
             $duplicateQuery = JurnalUmum::query()
                 ->where('sumber_transaksi', $sumberTransaksi)
@@ -135,6 +145,7 @@ class JurnalService
                 'sumber_transaksi' => $sumberTransaksi,
                 'sumber_transaksi_id' => $sumberTransaksiId,
                 'jenis_jurnal' => $jenisJurnal,
+                'created_by' => $createdBy ?? Auth::id(),
             ], $legacyForeignKeys);
 
             $journal = JurnalUmum::query()->create($payload);
@@ -145,6 +156,65 @@ class JurnalService
 
             return $journal;
         });
+    }
+
+    /**
+     * Menghapus seluruh jurnal (beserta detail) terkait sumber transaksi secara atomik
+     * setelah memastikan pembatalan tidak membuat saldo Kas/Bank (101/102) maupun Utang Bank (201) negatif.
+     *
+     * @param  array<string, int|array<int, int>>  $legacyColumnMatches
+     */
+    public function rollbackBySource(
+        string $sumberTransaksi,
+        int $sumberTransaksiId,
+        array $legacyColumnMatches = [],
+        string $errorField = 'transaksi',
+    ): int {
+        if (! in_array($sumberTransaksi, self::ALLOWED_SOURCES, true)) {
+            throw new RuntimeException('Sumber transaksi jurnal tidak valid untuk rollback.');
+        }
+
+        $balances = $this->saldoKasBankService->lockBalances([
+            ...Coa::CASH_BANK_CODES,
+            '201',
+        ]);
+
+        /** @var EloquentCollection<int, JurnalUmum> $journals */
+        $journals = JurnalUmum::query()
+            ->with('details.coa')
+            ->where(function ($query) use ($sumberTransaksi, $sumberTransaksiId, $legacyColumnMatches): void {
+                $query->where(function ($unified) use ($sumberTransaksi, $sumberTransaksiId): void {
+                    $unified->where('sumber_transaksi', $sumberTransaksi)
+                        ->where('sumber_transaksi_id', $sumberTransaksiId);
+                });
+
+                foreach ($legacyColumnMatches as $column => $value) {
+                    if (is_array($value)) {
+                        if ($value !== []) {
+                            $query->orWhereIn($column, $value);
+                        }
+                    } elseif ($value > 0) {
+                        $query->orWhere($column, $value);
+                    }
+                }
+            })
+            ->lockForUpdate()
+            ->get();
+
+        if ($journals->isEmpty()) {
+            return 0;
+        }
+
+        $this->assertRollbackSafe($journals, $balances, $errorField);
+
+        $deletedCount = 0;
+        foreach ($journals as $journal) {
+            $journal->details()->delete();
+            $journal->delete();
+            $deletedCount++;
+        }
+
+        return $deletedCount;
     }
 
     /**
@@ -165,7 +235,6 @@ class JurnalService
             'id_pengeluaran' => ['Pengeluaran', 'Utama', ['id_pengeluaran' => $sourceId]],
             'id_transaksi_pendanaan' => ['Pendanaan', 'Utama', ['id_transaksi_pendanaan' => $sourceId]],
             'id_transfer_dana' => ['Transfer', 'Utama', ['id_transfer_dana' => $sourceId]],
-            'id_transfer_kas_bank' => ['Transfer', 'Utama', ['id_transfer_kas_bank' => $sourceId]],
             default => throw new RuntimeException('Sumber jurnal tidak valid.'),
         };
 
@@ -178,6 +247,56 @@ class JurnalService
             jenisJurnal: $mapped[1],
             legacyForeignKeys: $mapped[2],
         );
+    }
+
+    /**
+     * Memastikan penghapusan jurnal tidak menyebabkan saldo akun 101, 102, maupun Utang Bank (201) menjadi negatif.
+     *
+     * @param  EloquentCollection<int, JurnalUmum>  $journals
+     * @param  array<string, array{id_coa: int, nama_akun: string, saldo_sen: int}>  $balances
+     */
+    private function assertRollbackSafe(EloquentCollection $journals, array $balances, string $errorField): void
+    {
+        $deltaDebitMinusCredit = [];
+
+        foreach ($journals as $journal) {
+            foreach ($journal->details as $detail) {
+                $code = (string) ($detail->coa?->kode_coa ?? '');
+                if ($code === '') {
+                    continue;
+                }
+
+                $debitSen = SaldoKasBankService::toCents($detail->nominal_debit);
+                $creditSen = SaldoKasBankService::toCents($detail->nominal_kredit);
+
+                // Menghapus baris jurnal membalik kontribusi (debit - kredit) menjadi (kredit - debit).
+                $deltaDebitMinusCredit[$code] = ($deltaDebitMinusCredit[$code] ?? 0) + ($creditSen - $debitSen);
+            }
+        }
+
+        foreach (Coa::CASH_BANK_CODES as $cashCode) {
+            if (! isset($balances[$cashCode])) {
+                continue;
+            }
+
+            $projectedSen = $balances[$cashCode]['saldo_sen'] + ($deltaDebitMinusCredit[$cashCode] ?? 0);
+            if ($projectedSen < 0) {
+                throw ValidationException::withMessages([
+                    $errorField => 'Transaksi tidak dapat dibatalkan karena saldo '.$balances[$cashCode]['nama_akun'].' akan menjadi negatif (proyeksi Rp'.SaldoKasBankService::formatCents($projectedSen).').',
+                ]);
+            }
+        }
+
+        if (isset($balances['201'])) {
+            $projectedDebitMinusCredit = $balances['201']['saldo_sen'] + ($deltaDebitMinusCredit['201'] ?? 0);
+            $projectedLoanSen = -$projectedDebitMinusCredit;
+
+            if ($projectedLoanSen < 0) {
+                throw ValidationException::withMessages([
+                    $errorField => 'Transaksi tidak dapat dibatalkan karena saldo Utang Bank akan menjadi negatif. Batalkan transaksi pembayaran pokok terkait terlebih dahulu.',
+                ]);
+            }
+        }
     }
 
     private function fromCents(int $cents): string

@@ -99,12 +99,19 @@
     <div class="report-actions">
         <form class="report-date" action="{{ route('admin.laporan.index') }}" method="GET">
             <input type="hidden" name="tab" value="{{ $tabAktif }}">
-            <label><span class="sr-only">Tanggal awal</span><input type="date" name="tanggal_awal" value="{{ $tanggalAwal }}" max="{{ $tanggalAkhir }}" required></label>
-            <span aria-hidden="true">–</span>
-            <label><span class="sr-only">Tanggal akhir</span><input type="date" name="tanggal_akhir" value="{{ $tanggalAkhir }}" min="{{ $tanggalAwal }}" required></label>
+            @if ($tabAktif === 'posisi-keuangan')
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#53637c;font-weight:600;">
+                    <span>Per tanggal</span>
+                    <input type="date" name="tanggal_akhir" value="{{ $tanggalAkhir }}" required>
+                </label>
+            @else
+                <label><span class="sr-only">Tanggal awal</span><input type="date" name="tanggal_awal" value="{{ $tanggalAwal }}" max="{{ $tanggalAkhir }}" required></label>
+                <span aria-hidden="true">–</span>
+                <label><span class="sr-only">Tanggal akhir</span><input type="date" name="tanggal_akhir" value="{{ $tanggalAkhir }}" min="{{ $tanggalAwal }}" required></label>
+            @endif
             <button class="report-button" type="submit"><x-admin.icon name="filter" size="sm" />Terapkan</button>
         </form>
-        <a class="report-button" href="{{ $exportUrl('admin.laporan.export.pdf') }}" target="_blank" rel="noopener"><x-admin.icon name="download" size="sm" />Ekspor PDF</a>
+        <a class="report-button" href="{{ $exportUrl('admin.laporan.export.pdf') }}"><x-admin.icon name="download" size="sm" />Ekspor PDF</a>
         <a class="report-button" href="{{ $exportUrl('admin.laporan.export.excel') }}"><x-admin.icon name="download" size="sm" />Ekspor Excel</a>
     </div>
 </div>

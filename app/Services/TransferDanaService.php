@@ -8,32 +8,23 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 use Throwable;
 
 class TransferDanaService
 {
     public function __construct(
         private readonly JurnalService $jurnalService,
-        private readonly SaldoKasBankService $saldoKasBankService
+        private readonly SaldoKasBankService $saldoKasBankService,
+        private readonly BuktiTransaksiStorage $buktiStorage
     ) {}
 
     public function store(array $data, ?UploadedFile $proof = null): TransferDana
     {
         $path = null;
         if ($proof !== null) {
-            $path = $proof->storeAs(
-                'transfer/'.now()->format('Y/m'),
-                Str::uuid().'.'.$proof->extension(),
-                'public',
-            );
-
-            if (! $path) {
-                throw new RuntimeException('Bukti transfer dana gagal disimpan.');
-            }
+            $path = $this->buktiStorage->store($proof, 'transfer');
         }
 
         $requestKey = ! empty($data['kunci_permohonan']) ? (string) $data['kunci_permohonan'] : (string) Str::uuid();
@@ -45,9 +36,7 @@ class TransferDanaService
                     ->first();
 
                 if ($existing !== null) {
-                    if ($path !== null) {
-                        Storage::disk('public')->delete($path);
-                    }
+                    $this->buktiStorage->delete($path);
 
                     return $existing;
                 }
@@ -107,6 +96,7 @@ class TransferDanaService
                 $journalDescription = $description !== ''
                     ? $description
                     : 'Transfer '.$sourceAccount->nama_tampil.' ke '.$destinationAccount->nama_tampil.' ('.$transferNumber.')';
+                $createdBy = $data['created_by'] ?? Auth::id();
 
                 $transfer = TransferDana::query()->create([
                     'nomor_transfer' => $transferNumber,
@@ -117,7 +107,7 @@ class TransferDanaService
                     'nominal' => $data['nominal'],
                     'keterangan' => $description !== '' ? $description : null,
                     'bukti_transaksi' => $path,
-                    'created_by' => $data['created_by'] ?? Auth::id(),
+                    'created_by' => $createdBy,
                 ]);
 
                 $this->jurnalService->createJournal(
@@ -143,14 +133,13 @@ class TransferDanaService
                     legacyForeignKeys: [
                         'id_transfer_dana' => $transfer->id,
                     ],
+                    createdBy: $createdBy,
                 );
 
                 return $transfer;
             }, attempts: 3);
         } catch (QueryException $exception) {
-            if ($path !== null) {
-                Storage::disk('public')->delete($path);
-            }
+            $this->buktiStorage->delete($path);
 
             $existing = TransferDana::query()
                 ->where('kunci_permohonan', $requestKey)
@@ -162,11 +151,38 @@ class TransferDanaService
 
             throw $exception;
         } catch (Throwable $exception) {
-            if ($path !== null) {
-                Storage::disk('public')->delete($path);
-            }
+            $this->buktiStorage->delete($path);
 
             throw $exception;
         }
+    }
+
+    /**
+     * Menghapus transaksi transfer dana beserta jurnal terkait secara atomik.
+     */
+    public function delete(TransferDana $transferDana): void
+    {
+        $proofPath = null;
+
+        DB::transaction(function () use ($transferDana, &$proofPath): void {
+            $lockedTransfer = TransferDana::query()
+                ->whereKey($transferDana->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->jurnalService->rollbackBySource(
+                sumberTransaksi: 'Transfer',
+                sumberTransaksiId: (int) $lockedTransfer->id,
+                legacyColumnMatches: [
+                    'id_transfer_dana' => (int) $lockedTransfer->id,
+                ],
+                errorField: 'transaksi',
+            );
+
+            $proofPath = $lockedTransfer->bukti_transaksi;
+            $lockedTransfer->delete();
+        }, attempts: 3);
+
+        $this->buktiStorage->delete($proofPath);
     }
 }

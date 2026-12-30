@@ -27,6 +27,9 @@
             <form class="transaction-search" action="{{ route('admin.pelanggan.index') }}" method="GET">
                 <x-admin.icon name="search" size="sm" />
                 <input id="customer-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama, telepon, atau alamat pelanggan..." aria-label="Cari pelanggan">
+                @if (! empty($filters['sort']))
+                    <input type="hidden" name="sort" value="{{ $filters['sort'] }}">
+                @endif
             </form>
 
             <div class="transaction-toolbar-actions">
@@ -40,10 +43,35 @@
             <table class="transaction-table transaction-work-table">
                 <thead>
                     <tr>
-                        <th>Nama Pelanggan <span class="work-total-count">({{ $pelanggan->total() }})</span></th>
+                        <th>Nama Pelanggan <span class="work-total-count">({{ $pelanggan->count() }})</span></th>
                         <th>Nomor Telepon</th>
                         <th>Alamat</th>
-                        <th>Total Pekerjaan</th>
+                        @php
+                            $currentSort = $filters['sort'] ?? null;
+                            $nextSort = match ($currentSort) {
+                                'pekerjaan_desc' => 'pekerjaan_asc',
+                                'pekerjaan_asc' => null,
+                                default => 'pekerjaan_desc',
+                            };
+                            $sortParams = array_filter([
+                                'search' => $filters['search'] ?? null,
+                                'sort' => $nextSort,
+                            ], static fn ($value): bool => $value !== null && $value !== '');
+                            $sortTitle = match ($currentSort) {
+                                'pekerjaan_desc' => 'Urut terbanyak di atas — klik untuk urut terbanyak di bawah',
+                                'pekerjaan_asc' => 'Urut terbanyak di bawah — klik untuk reset ke A–Z',
+                                default => 'Klik untuk urutkan pesanan terbanyak dari atas',
+                            };
+                        @endphp
+                        <th aria-sort="{{ $currentSort === 'pekerjaan_desc' ? 'descending' : ($currentSort === 'pekerjaan_asc' ? 'ascending' : 'none') }}">
+                            <a class="table-sort-trigger {{ $currentSort !== null ? 'is-active' : '' }}" href="{{ route('admin.pelanggan.index', $sortParams) }}" title="{{ $sortTitle }}">
+                                <span>Total Pekerjaan</span>
+                                <span class="table-sort-arrows" aria-hidden="true">
+                                    <svg class="sort-arrow sort-arrow--up {{ $currentSort === 'pekerjaan_asc' ? 'is-current' : '' }}" viewBox="0 0 10 6" width="9" height="6"><path d="M5 0.5L9.2 5.2H0.8L5 0.5Z" fill="currentColor" /></svg>
+                                    <svg class="sort-arrow sort-arrow--down {{ $currentSort === 'pekerjaan_desc' ? 'is-current' : '' }}" viewBox="0 0 10 6" width="9" height="6"><path d="M5 5.5L0.8 0.8H9.2L5 5.5Z" fill="currentColor" /></svg>
+                                </span>
+                            </a>
+                        </th>
                         <th>Aksi</th>
                     </tr>
                 </thead>
@@ -82,12 +110,5 @@
                 </tbody>
             </table>
         </div>
-
-        @if ($pelanggan->hasPages())
-            <div class="transaction-pagination">
-                <span>Menampilkan {{ $pelanggan->firstItem() ?? 0 }}–{{ $pelanggan->lastItem() ?? 0 }} dari {{ $pelanggan->total() }} pelanggan</span>
-                {{ $pelanggan->links() }}
-            </div>
-        @endif
     </section>
 @endsection

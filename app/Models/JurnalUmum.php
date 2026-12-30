@@ -19,6 +19,7 @@ class JurnalUmum extends Model
         'sumber_transaksi',
         'sumber_transaksi_id',
         'jenis_jurnal',
+        'created_by',
         'id_pembayaran',
         'id_biaya_otomatis',
         'id_pengeluaran',
@@ -30,6 +31,11 @@ class JurnalUmum extends Model
     public function details(): HasMany
     {
         return $this->hasMany(JurnalDetail::class, 'id_jurnal', 'id_jurnal');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by', 'id');
     }
 
     public function pembayaran(): BelongsTo
@@ -50,11 +56,6 @@ class JurnalUmum extends Model
     public function transaksiPendanaan(): BelongsTo
     {
         return $this->belongsTo(TransaksiPendanaan::class, 'id_transaksi_pendanaan', 'id_transaksi_pendanaan');
-    }
-
-    public function transferKasBank(): BelongsTo
-    {
-        return $this->belongsTo(TransferKasBank::class, 'id_transfer_kas_bank', 'id_transfer_kas_bank');
     }
 
     public function transferDana(): BelongsTo

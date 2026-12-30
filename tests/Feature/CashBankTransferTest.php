@@ -34,6 +34,7 @@ class CashBankTransferTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
         Storage::fake('public');
         $this->seed(CoaSeeder::class);
         $this->kas = Coa::query()->where('kode_coa', '101')->firstOrFail();

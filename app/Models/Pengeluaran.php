@@ -13,6 +13,7 @@ class Pengeluaran extends Model
     protected $primaryKey = 'id_pengeluaran';
 
     protected $fillable = [
+        'kunci_permohonan',
         'tanggal_pengeluaran',
         'coa_beban_id',
         'kode_coa_beban',
@@ -20,6 +21,7 @@ class Pengeluaran extends Model
         'kode_akun_sumber',
         'keterangan',
         'bukti_pengeluaran',
+        'created_by',
     ];
 
     protected function casts(): array
@@ -33,6 +35,11 @@ class Pengeluaran extends Model
     public function coaBeban(): BelongsTo
     {
         return $this->belongsTo(Coa::class, 'coa_beban_id', 'id_coa');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by', 'id');
     }
 
     public function jurnal(): HasOne

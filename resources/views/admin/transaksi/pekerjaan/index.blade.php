@@ -222,7 +222,7 @@
                         <div class="transaction-cost-list" id="detail-cost-list"><p>Biaya belum tercatat.</p></div>
                         <div class="transaction-cost-total"><span>Total Biaya</span><strong id="detail-cost-total">Rp0</strong></div>
                         <div class="transaction-work-net"><span>Hasil Pekerjaan</span><strong id="detail-work-net">—</strong></div>
-                        <small>Biaya dapat disesuaikan khusus untuk pekerjaan ini.</small>
+                        <small>3 komponen biaya otomatis dihitung di server dan dicatat sebagai 1 invoice pada COA 501 (Beban Langsung).</small>
                     </section>
                 </div>
             </div>

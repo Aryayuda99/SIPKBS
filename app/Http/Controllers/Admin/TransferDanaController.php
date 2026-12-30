@@ -6,12 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTransferDanaRequest;
 use App\Models\Coa;
 use App\Models\TransferDana;
+use App\Services\BuktiTransaksiStorage;
 use App\Services\SaldoKasBankService;
 use App\Services\TransferDanaService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TransferDanaController extends Controller
 {
@@ -34,7 +35,7 @@ class TransferDanaController extends Controller
             ->with(['akunAsal', 'akunTujuan', 'creator'])
             ->orderByDesc('tanggal_transfer')
             ->orderByDesc('id')
-            ->paginate(10);
+            ->get();
 
         return view('admin.transaksi.transfer.index', [
             'akunKasBank' => $akunKasBank,
@@ -58,15 +59,17 @@ class TransferDanaController extends Controller
             ->with('success', 'Transfer '.$transfer->nomor_transfer.' berhasil disimpan dan jurnal telah dibuat.');
     }
 
-    public function showProof(TransferDana $transferDana)
+    public function showProof(TransferDana $transferDana, BuktiTransaksiStorage $buktiStorage): StreamedResponse
     {
-        $path = $transferDana->bukti_transaksi;
+        return $buktiStorage->response($transferDana->bukti_transaksi, 'transfer/');
+    }
 
-        abort_unless(is_string($path) && str_starts_with($path, 'transfer/') && ! str_contains($path, '..'), 404);
-        abort_unless(Storage::disk('public')->exists($path), 404);
+    public function destroy(TransferDana $transferDana, TransferDanaService $transferDanaService): RedirectResponse
+    {
+        $transferDanaService->delete($transferDana);
 
-        return Storage::disk('public')->response($path, basename($path), [
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return redirect()
+            ->route('admin.riwayat.index')
+            ->with('success', 'Transaksi transfer dana berhasil dihapus dan jurnal terkait telah di-rollback.');
     }
 }

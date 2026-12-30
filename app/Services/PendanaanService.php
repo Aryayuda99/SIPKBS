@@ -3,9 +3,10 @@
 namespace App\Services;
 
 use App\Models\TransaksiPendanaan;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -30,7 +31,8 @@ class PendanaanService
 
     public function __construct(
         private readonly JurnalService $jurnalService,
-        private readonly SaldoKasBankService $saldoKasBankService
+        private readonly SaldoKasBankService $saldoKasBankService,
+        private readonly BuktiTransaksiStorage $buktiStorage
     ) {}
 
     public static function normalizeType(string $type): string
@@ -44,20 +46,27 @@ class PendanaanService
         };
     }
 
-    public function store(array $data, UploadedFile $proof): TransaksiPendanaan
+    public function store(array $data, ?UploadedFile $proof = null): TransaksiPendanaan
     {
-        $path = $proof->storeAs(
-            'pendanaan/'.now()->format('Y/m'),
-            Str::uuid().'.'.$proof->extension(),
-            'public',
-        );
-
-        if (! $path) {
-            throw new RuntimeException('Bukti transaksi gagal disimpan.');
+        $path = null;
+        if ($proof !== null) {
+            $path = $this->buktiStorage->store($proof, 'pendanaan');
         }
 
+        $requestKey = ! empty($data['kunci_permohonan']) ? (string) $data['kunci_permohonan'] : (string) Str::uuid();
+
         try {
-            return DB::transaction(function () use ($data, $path): TransaksiPendanaan {
+            return DB::transaction(function () use ($data, $path, $requestKey): TransaksiPendanaan {
+                $existing = TransaksiPendanaan::query()
+                    ->where('kunci_permohonan', $requestKey)
+                    ->first();
+
+                if ($existing !== null) {
+                    $this->buktiStorage->delete($path);
+
+                    return $existing;
+                }
+
                 $type = self::normalizeType((string) $data['jenis_transaksi']);
                 $amount = $data['nominal_transaksi'];
                 $cashAccount = (string) $data['kode_akun_kas_bank'];
@@ -101,13 +110,17 @@ class PendanaanService
                     );
                 }
 
+                $createdBy = $data['created_by'] ?? Auth::id();
+
                 $transaction = TransaksiPendanaan::query()->create([
+                    'kunci_permohonan' => $requestKey,
                     'tanggal_transaksi' => $data['tanggal_transaksi'],
                     'jenis_transaksi' => $type,
                     'nominal_transaksi' => $amount,
                     'kode_akun_kas_bank' => $cashAccount,
                     'keterangan' => $data['keterangan'] ?? null,
                     'bukti_transaksi' => $path,
+                    'created_by' => $createdBy,
                 ]);
 
                 $description = ! empty($data['keterangan']) ? (string) $data['keterangan'] : $type;
@@ -141,13 +154,56 @@ class PendanaanService
                     legacyForeignKeys: [
                         'id_transaksi_pendanaan' => $transaction->id_transaksi_pendanaan,
                     ],
+                    createdBy: $createdBy,
                 );
 
                 return $transaction;
             }, attempts: 3);
+        } catch (QueryException $exception) {
+            $this->buktiStorage->delete($path);
+
+            $existing = TransaksiPendanaan::query()
+                ->where('kunci_permohonan', $requestKey)
+                ->first();
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            throw $exception;
         } catch (Throwable $exception) {
-            Storage::disk('public')->delete($path);
+            $this->buktiStorage->delete($path);
+
             throw $exception;
         }
+    }
+
+    /**
+     * Menghapus transaksi pendanaan beserta jurnal terkait secara atomik.
+     */
+    public function delete(TransaksiPendanaan $pendanaan): void
+    {
+        $proofPath = null;
+
+        DB::transaction(function () use ($pendanaan, &$proofPath): void {
+            $lockedFunding = TransaksiPendanaan::query()
+                ->whereKey($pendanaan->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->jurnalService->rollbackBySource(
+                sumberTransaksi: 'Pendanaan',
+                sumberTransaksiId: (int) $lockedFunding->id_transaksi_pendanaan,
+                legacyColumnMatches: [
+                    'id_transaksi_pendanaan' => (int) $lockedFunding->id_transaksi_pendanaan,
+                ],
+                errorField: 'transaksi',
+            );
+
+            $proofPath = $lockedFunding->bukti_transaksi;
+            $lockedFunding->delete();
+        }, attempts: 3);
+
+        $this->buktiStorage->delete($proofPath);
     }
 }

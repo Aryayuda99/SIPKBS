@@ -12,11 +12,30 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class RiwayatTransaksiService
 {
+    public function getAll(array $filters): Collection
+    {
+        return $this->filteredQuery($filters)
+            ->get()
+            ->map(fn (object $item): object => $this->transformHistoryItem($item));
+    }
+
     public function paginate(array $filters): LengthAwarePaginator
+    {
+        $paginator = $this->filteredQuery($filters)
+            ->paginate(10)
+            ->withQueryString();
+
+        $paginator->getCollection()->transform(fn (object $item): object => $this->transformHistoryItem($item));
+
+        return $paginator;
+    }
+
+    private function filteredQuery(array $filters): Builder
     {
         $history = $this->unionQuery();
         $query = DB::query()->fromSub($history, 'history')->select('history.*');
@@ -65,35 +84,35 @@ class RiwayatTransaksiService
             $query->whereDate('tanggal', '<=', $filters['sampai']);
         }
 
-        $paginator = $query
+        return $query
             ->orderByDesc('tanggal')
             ->orderByDesc('source_type')
-            ->orderByDesc('source_id')
-            ->paginate(10)
-            ->withQueryString();
+            ->orderByDesc('source_id');
+    }
 
-        $paginator->getCollection()->transform(function (object $item): object {
-            $item->key = $item->source_type.':'.$item->source_id;
-            $item->tanggalLabel = Carbon::parse($item->tanggal)->translatedFormat('d M Y');
-            $item->referensi = $this->reference($item->tanggal, $item->source_type, (int) $item->source_id);
-            $item->sumber_dana = Coa::displayNameFor((string) $item->kode_sumber, (string) $item->sumber_dana);
+    private function transformHistoryItem(object $item): object
+    {
+        $item->key = $item->source_type.':'.$item->source_id;
+        $item->tanggalLabel = Carbon::parse($item->tanggal)->translatedFormat('d M Y');
+        $item->referensi = $this->reference($item->tanggal, $item->source_type, (int) $item->source_id);
+        $item->sumber_dana = Coa::displayNameFor((string) $item->kode_sumber, (string) $item->sumber_dana);
 
-            if ($item->source_type !== 'transfer') {
-                $item->nama_akun = Coa::displayNameFor((string) $item->kode_coa, (string) $item->nama_akun);
-            }
+        if ($item->source_type !== 'transfer') {
+            $item->nama_akun = Coa::displayNameFor((string) $item->kode_coa, (string) $item->nama_akun);
+        }
 
-            if ($item->source_type === 'pembayaran') {
-                $item->keterangan = $item->related_code ? 'Pembayaran pekerjaan '.$item->related_code : $item->keterangan;
-            } elseif ($item->source_type === 'biaya') {
-                $item->keterangan = 'Biaya '.$item->keterangan.' pekerjaan '.$item->related_code;
-            } elseif ($item->source_type === 'transfer') {
-                $item->referensi = $item->related_code;
-            }
+        if ($item->source_type === 'pembayaran') {
+            $item->keterangan = $item->related_code ? 'Pembayaran pekerjaan '.$item->related_code : $item->keterangan;
+        } elseif ($item->source_type === 'biaya') {
+            $item->keterangan = 'Biaya '.$item->keterangan.' pekerjaan '.$item->related_code;
+        } elseif ($item->source_type === 'transfer') {
+            $item->referensi = $item->related_code;
+        }
 
-            return $item;
-        });
+        $item->is_transfer = $item->source_type === 'transfer';
+        $item->can_delete = in_array($item->source_type, ['pembayaran', 'pengeluaran', 'pendanaan', 'transfer'], true);
 
-        return $paginator;
+        return $item;
     }
 
     public function detail(string $key): object
@@ -184,7 +203,7 @@ class RiwayatTransaksiService
             ->selectRaw("'transfer' AS source_type, t.id AS source_id")
             ->selectRaw("t.tanggal_transfer AS tanggal, COALESCE(NULLIF(t.keterangan, ''), t.nomor_transfer) AS keterangan")
             ->selectRaw("'Perpindahan Aset' AS kategori_akun, source.kode_coa AS kode_coa, (CASE WHEN source.kode_coa = '102' THEN 'Bank Operasional' ELSE source.nama_akun END) || ' → ' || (CASE WHEN destination.kode_coa = '102' THEN 'Bank Operasional' ELSE destination.nama_akun END) AS nama_akun, 'Transfer' AS jenis")
-            ->selectRaw('source.kode_coa AS kode_sumber, source.nama_akun AS sumber_dana, -1 * t.nominal AS nominal, t.bukti_transaksi AS bukti')
+            ->selectRaw('source.kode_coa AS kode_sumber, source.nama_akun AS sumber_dana, t.nominal AS nominal, t.bukti_transaksi AS bukti')
             ->selectRaw('t.nomor_transfer AS related_code');
 
         if (DB::getDriverName() === 'mysql') {
@@ -194,7 +213,7 @@ class RiwayatTransaksiService
                 ->selectRaw("'transfer' AS source_type, t.id AS source_id")
                 ->selectRaw("t.tanggal_transfer AS tanggal, COALESCE(NULLIF(t.keterangan, ''), t.nomor_transfer) AS keterangan")
                 ->selectRaw("'Perpindahan Aset' AS kategori_akun, source.kode_coa AS kode_coa, CONCAT(CASE WHEN source.kode_coa = '102' THEN 'Bank Operasional' ELSE source.nama_akun END, ' → ', CASE WHEN destination.kode_coa = '102' THEN 'Bank Operasional' ELSE destination.nama_akun END) AS nama_akun, 'Transfer' AS jenis")
-                ->selectRaw('source.kode_coa AS kode_sumber, source.nama_akun AS sumber_dana, -1 * t.nominal AS nominal, t.bukti_transaksi AS bukti')
+                ->selectRaw('source.kode_coa AS kode_sumber, source.nama_akun AS sumber_dana, t.nominal AS nominal, t.bukti_transaksi AS bukti')
                 ->selectRaw('t.nomor_transfer AS related_code');
         }
 
@@ -225,11 +244,13 @@ class RiwayatTransaksiService
     private function automaticCostDetail(int $id): object
     {
         $record = BiayaOtomatisPembayaran::query()
-            ->with(['coaBeban', 'pembayaran.pekerjaan', 'pembayaran.jurnalBiayaOtomatis.details.coa', 'jurnal.details.coa'])
+            ->with(['coaBeban', 'pembayaran.pekerjaan', 'pembayaran.biayaOtomatis', 'pembayaran.jurnalBiayaOtomatis.details.coa', 'jurnal.details.coa'])
             ->findOrFail($id);
 
+        $invoiceTotal = (float) ($record->pembayaran?->biayaOtomatis->sum('nominal_biaya') ?? $record->nominal_biaya);
+
         return (object) [
-            'tanggal' => $record->pembayaran?->tanggal_pembayaran,
+            'tanggal' => $record->tanggal_pembayaran ?? $record->pembayaran?->tanggal_pembayaran,
             'keterangan' => 'Biaya '.$record->jenis_biaya.' pekerjaan '.$record->pembayaran?->pekerjaan?->kode_pekerjaan,
             'jenis' => 'Pengeluaran',
             'kategori_akun' => 'Beban',
@@ -240,6 +261,9 @@ class RiwayatTransaksiService
             'nominal' => -1 * (float) $record->nominal_biaya,
             'bukti' => $record->pembayaran?->bukti_pembayaran,
             'journal' => $record->pembayaran?->jurnalBiayaOtomatis ?? $record->jurnal,
+            'is_combined_invoice' => true,
+            'invoice_total' => $invoiceTotal,
+            'parent_pembayaran_id' => $record->id_pembayaran,
         ];
     }
 
@@ -297,6 +321,7 @@ class RiwayatTransaksiService
             'nomor_transfer' => $record->nomor_transfer,
             'keterangan' => $record->keterangan ?: 'Transfer '.$sourceName.' ke '.$destinationName,
             'jenis' => 'Transfer',
+            'is_transfer' => true,
             'kategori_akun' => 'Perpindahan Aset',
             'kode_coa' => $sourceCode.' → '.$destinationCode,
             'nama_akun' => $sourceName.' → '.$destinationName,
@@ -304,7 +329,7 @@ class RiwayatTransaksiService
             'sumber_dana' => $sourceName,
             'kode_tujuan' => $destinationCode,
             'akun_tujuan' => $destinationName,
-            'nominal' => -1 * (float) $record->nominal,
+            'nominal' => (float) $record->nominal,
             'bukti' => $record->bukti_transaksi,
             'journal' => $record->jurnal,
         ];

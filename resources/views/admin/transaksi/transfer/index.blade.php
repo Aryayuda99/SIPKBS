@@ -149,9 +149,6 @@
                 </tbody>
             </table>
         </div>
-        @if ($riwayatTransfer->hasPages())
-            <div class="transaction-pagination">{{ $riwayatTransfer->links() }}</div>
-        @endif
     </section>
 
     <style>

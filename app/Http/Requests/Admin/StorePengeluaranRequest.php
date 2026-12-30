@@ -17,6 +17,7 @@ class StorePengeluaranRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'kunci_permohonan' => ['nullable', 'uuid', Rule::unique('pengeluaran', 'kunci_permohonan')],
             'tanggal_pengeluaran' => ['required', 'date'],
             'kode_coa_beban' => [
                 'required',
@@ -30,7 +31,7 @@ class StorePengeluaranRequest extends FormRequest
                 Rule::exists('coa', 'kode_coa')->where(fn ($query) => $query->where('is_active', true)),
             ],
             'keterangan' => ['required', 'string', 'max:1000'],
-            'bukti_pengeluaran' => ['required', 'file', 'mimes:png,jpg,jpeg,pdf', 'max:5120'],
+            'bukti_pengeluaran' => ['nullable', 'file', 'mimes:png,jpg,jpeg,pdf', 'max:5120'],
         ];
     }
 
@@ -66,11 +67,12 @@ class StorePengeluaranRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'kunci_permohonan.unique' => 'Transaksi pengeluaran ini sudah pernah dikirim.',
             'kode_coa_beban.in' => 'Akun beban hanya boleh memilih 501 (Beban Langsung) atau 502 (Beban Operasional).',
             'nominal_pengeluaran.gt' => 'Nominal pengeluaran harus lebih besar dari nol.',
             'keterangan.required' => 'Keterangan pengeluaran wajib diisi.',
-            'bukti_pengeluaran.required' => 'Bukti pengeluaran wajib diunggah.',
             'bukti_pengeluaran.mimes' => 'Bukti pengeluaran harus berformat PNG, JPG, JPEG, atau PDF.',
+            'bukti_pengeluaran.max' => 'Ukuran bukti pengeluaran maksimal 5 MB.',
         ];
     }
 }

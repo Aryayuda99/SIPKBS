@@ -108,10 +108,17 @@ class FinancialEntryValidationTest extends TestCase
         ])->assertRedirect(route('admin.pendanaan.index'));
     }
 
-    public function test_funding_transaction_without_proof_is_rejected(): void
+    public function test_funding_and_expense_allow_optional_proof_but_reject_invalid_mime(): void
     {
         $this->mock(PendanaanService::class, function ($mock): void {
-            $mock->shouldNotReceive('store');
+            $mock->shouldReceive('store')
+                ->once()
+                ->with(
+                    Mockery::on(fn (array $data): bool => $data['jenis_transaksi'] === 'Tambahan Modal Pemilik'
+                        && $data['kode_akun_kas_bank'] === '102'
+                        && (float) $data['nominal_transaksi'] === 1000000.0),
+                    null,
+                );
         });
 
         $this->from(route('admin.pendanaan.index'))->post(route('admin.pendanaan.store'), [
@@ -119,6 +126,14 @@ class FinancialEntryValidationTest extends TestCase
             'jenis_transaksi' => 'Tambahan Modal Pemilik',
             'nominal_transaksi' => '1000000',
             'kode_akun_kas_bank' => '102',
+        ])->assertRedirect(route('admin.pendanaan.index'));
+
+        $this->from(route('admin.pendanaan.index'))->post(route('admin.pendanaan.store'), [
+            'tanggal_transaksi' => '2026-12-03',
+            'jenis_transaksi' => 'Tambahan Modal Pemilik',
+            'nominal_transaksi' => '1000000',
+            'kode_akun_kas_bank' => '102',
+            'bukti_transaksi' => UploadedFile::fake()->create('script.exe', 100, 'application/x-msdownload'),
         ])->assertSessionHasErrors('bukti_transaksi');
     }
 }

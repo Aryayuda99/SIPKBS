@@ -23,6 +23,7 @@ class PembayaranBalanceCheckTest extends TestCase
     {
         parent::setUp();
 
+        Storage::fake('local');
         Storage::fake('public');
         $this->seed(CoaSeeder::class);
 

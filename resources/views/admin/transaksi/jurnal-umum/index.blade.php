@@ -43,6 +43,12 @@
                         <option value="{{ $account->kode_coa }}" @selected($filters['akun'] === $account->kode_coa)>{{ $account->kode_coa }} — {{ $account->nama_tampil }}</option>
                     @endforeach
                 </select>
+                <select class="journal-account-select" name="sumber" aria-label="Filter sumber transaksi">
+                    <option value="">Semua Sumber</option>
+                    @foreach ($sources as $source)
+                        <option value="{{ $source }}" @selected(($filters['sumber'] ?? '') === $source)>{{ $source }}</option>
+                    @endforeach
+                </select>
                 <input type="hidden" name="tanggal_awal" value="{{ $filters['tanggal_awal'] }}">
                 <input type="hidden" name="tanggal_akhir" value="{{ $filters['tanggal_akhir'] }}">
                 <button class="journal-date-trigger" type="button" data-open-modal="journal-filter-modal" aria-label="Pilih rentang tanggal">
@@ -56,7 +62,7 @@
             </form>
 
             <div class="journal-export-actions">
-                <a class="button button-quiet" href="{{ route('admin.jurnal.export.pdf', request()->query()) }}" target="_blank" rel="noopener">
+                <a class="button button-quiet" href="{{ route('admin.jurnal.export.pdf', request()->query()) }}">
                     <x-admin.icon name="download" size="sm" />Ekspor PDF
                 </a>
                 <a class="button button-quiet" href="{{ route('admin.jurnal.export.excel', request()->query()) }}">
@@ -67,14 +73,16 @@
 
         <section class="journal-table-panel" aria-labelledby="journal-table-title">
             <div class="journal-table-heading">
-                <div><h2 id="journal-table-title">Daftar Jurnal Umum</h2><p>{{ $details->total() }} baris jurnal sesuai filter</p></div>
+                <div><h2 id="journal-table-title">Daftar Jurnal Umum</h2><p>{{ $details->count() }} baris jurnal sesuai filter</p></div>
             </div>
             <div class="journal-table-scroll">
                 <table class="journal-table">
                     <thead>
                         <tr>
                             <th>Tanggal</th>
+                            <th>Nomor Jurnal</th>
                             <th>Nomor Referensi</th>
+                            <th>Sumber</th>
                             <th>Keterangan</th>
                             <th>Kode Akun</th>
                             <th>Nama Akun</th>
@@ -86,7 +94,9 @@
                         @forelse ($details as $detail)
                             <tr>
                                 <td>{{ $detail->tanggal_label }}</td>
+                                <td><span class="journal-reference">{{ $detail->nomor_jurnal_tampil }}</span></td>
                                 <td><span class="journal-reference">{{ $detail->referensi }}</span></td>
+                                <td>{{ $detail->jurnal?->sumber_transaksi ?? '—' }}</td>
                                 <td>{{ $detail->keterangan_tampil }}</td>
                                 <td><span class="journal-account-code">{{ $detail->coa?->kode_coa ?? '—' }}</span></td>
                                 <td>{{ $detail->coa?->nama_tampil ?? $detail->coa?->nama_akun ?? 'Akun tidak ditemukan' }}</td>
@@ -94,19 +104,18 @@
                                 <td class="text-right">{{ (float) $detail->nominal_kredit > 0 ? 'Rp'.number_format((float) $detail->nominal_kredit, 0, ',', '.') : '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td class="journal-empty" colspan="7">Tidak ada detail jurnal yang sesuai dengan filter.</td></tr>
+                            <tr><td class="journal-empty" colspan="9">Tidak ada detail jurnal yang sesuai dengan filter.</td></tr>
                         @endforelse
                     </tbody>
                     <tfoot>
                         <tr>
-                            <th colspan="5">Total dari semua hasil filter</th>
+                            <th colspan="7">Total dari semua hasil filter</th>
                             <th class="text-right">Rp{{ number_format((float) $totalDebit, 0, ',', '.') }}</th>
                             <th class="text-right">Rp{{ number_format((float) $totalKredit, 0, ',', '.') }}</th>
                         </tr>
                     </tfoot>
                 </table>
             </div>
-            <div class="journal-pagination">{{ $details->links() }}</div>
         </section>
     </div>
 
@@ -123,6 +132,9 @@
                     </label>
                     <label class="transaction-field">Akun
                         <select name="akun"><option value="">Semua Akun</option>@foreach ($accounts as $account)<option value="{{ $account->kode_coa }}" @selected($filters['akun'] === $account->kode_coa)>{{ $account->kode_coa }} — {{ $account->nama_tampil }}</option>@endforeach</select>
+                    </label>
+                    <label class="transaction-field">Sumber Transaksi
+                        <select name="sumber"><option value="">Semua Sumber</option>@foreach ($sources as $source)<option value="{{ $source }}" @selected(($filters['sumber'] ?? '') === $source)>{{ $source }}</option>@endforeach</select>
                     </label>
                     <div class="journal-date-fields">
                         <label class="transaction-field">Tanggal Mulai<input type="date" name="tanggal_awal" value="{{ $filters['tanggal_awal'] }}"></label>

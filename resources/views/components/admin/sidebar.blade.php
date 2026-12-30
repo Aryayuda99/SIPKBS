@@ -9,7 +9,7 @@
         $isDashboard = request()->routeIs('admin.index');
         $isPelanggan = request()->routeIs('admin.pelanggan.*');
         $isTransaksi = request()->routeIs('admin.pekerjaan.*', 'admin.pembayaran.*', 'admin.pengeluaran.*', 'admin.pendanaan.*');
-        $isTransfer = request()->routeIs('admin.transfer.*', 'admin.transfer-kas-bank.*');
+        $isTransfer = request()->routeIs('admin.transfer.*');
         $isRiwayat = request()->routeIs('admin.riwayat.*');
         $isJurnal = request()->routeIs('admin.jurnal.*');
         $isLaporan = request()->routeIs('admin.laporan.*');

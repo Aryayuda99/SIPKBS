@@ -353,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const validatePayment = () => {
             const serviceValue = Number(workSelect?.selectedOptions[0]?.dataset.value) || 0;
             const amountIsValid = serviceValue > 0 && numericAmount(amountField) > 0;
-            const fileIsValid = Boolean(proofInput?.files?.[0]) && fileError?.hidden;
+            const fileIsValid = !proofInput?.files?.[0] || Boolean(fileError?.hidden);
             const allFieldsAreValid = paymentForm.checkValidity() && amountIsValid && fileIsValid;
 
             amountError?.toggleAttribute('hidden', !amountField?.value || amountIsValid);
