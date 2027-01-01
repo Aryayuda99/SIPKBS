@@ -3,7 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\CoaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -57,14 +61,52 @@ class AuthTest extends TestCase
 
     public function test_admin_route_requires_authentication_and_logout_ends_session(): void
     {
+        $this->seed(CoaSeeder::class);
         $this->get('/admin')->assertRedirect(route('login'));
 
         $user = User::factory()->create(['username' => 'admin-sipkbs']);
         $this->actingAs($user);
 
-        $this->get('/admin')->assertNoContent();
+        $this->get('/admin')->assertOk();
         $this->post('/logout')->assertRedirect(route('home'));
         $this->assertGuest();
         $this->get('/admin')->assertRedirect(route('login'));
+    }
+
+    public function test_admin_can_request_and_complete_password_reset(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create([
+            'username' => 'admin-reset',
+            'email' => 'reset@balisunaran.test',
+            'password' => 'old-password',
+        ]);
+
+        $this->get(route('password.request'))->assertOk()->assertSee('Lupa kata sandi');
+
+        $this->post(route('password.email'), [
+            'email' => 'reset@balisunaran.test',
+        ])->assertSessionHas('status');
+
+        $this->assertDatabaseHas('password_reset_tokens', [
+            'email' => 'reset@balisunaran.test',
+        ]);
+
+        $token = Password::broker()->createToken($user);
+
+        $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))
+            ->assertOk()
+            ->assertSee('Buat kata sandi baru');
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'new-secure-password',
+            'password_confirmation' => 'new-secure-password',
+        ])->assertRedirect(route('login'))
+            ->assertSessionHas('status');
+
+        $this->assertTrue(Hash::check('new-secure-password', $user->fresh()->password));
     }
 }

@@ -13,6 +13,7 @@
         </div>
     </div>
     @if (session('success')) <div class="transaction-alert transaction-alert--success" role="status"><x-admin.icon name="circle-check" size="sm" /><span>{{ session('success') }}</span></div> @endif
+    @if (session('error')) <div class="transaction-alert transaction-alert--error" role="alert"><x-admin.icon name="triangle-alert" size="sm" /><span>{{ session('error') }}</span></div> @endif
     <section class="transaction-card transaction-detail-card">
         <div class="transaction-detail-header"><div><span class="transaction-eyebrow">PEKERJAAN</span><h3>{{ $pekerjaan->kode_pekerjaan }}</h3></div><span class="status-pill {{ strtolower($pekerjaan->status) === 'selesai' ? 'status-pill--complete' : 'status-pill--pending' }}">{{ $pekerjaan->status }}</span></div>
         <dl class="transaction-detail-grid">
@@ -20,7 +21,7 @@
             <div><dt>Nomor telepon</dt><dd>{{ $pekerjaan->pelanggan?->no_telp ?? '—' }}</dd></div>
             <div><dt>Alamat pelanggan</dt><dd>{{ $pekerjaan->pelanggan?->alamat ?? '—' }}</dd></div>
             <div><dt>Tanggal pekerjaan</dt><dd>{{ $pekerjaan->tanggal_pekerjaan->format('d M Y') }}</dd></div>
-            <div><dt>Alamat lokasi pekerjaan</dt><dd>{{ $pekerjaan->alamat_lokasi_pekerjaan }}</dd></div>
+            <div><dt>Alamat pekerjaan</dt><dd>{{ $pekerjaan->alamat_pekerjaan }}</dd></div>
             <div><dt>Jenis layanan</dt><dd>{{ $pekerjaan->jenis_layanan }}</dd></div>
             <div><dt>Nilai jasa</dt><dd>Rp{{ number_format((float) $pekerjaan->nilai_jasa, 0, ',', '.') }}</dd></div>
             <div><dt>Catatan</dt><dd>{{ $pekerjaan->keterangan ?: '—' }}</dd></div>

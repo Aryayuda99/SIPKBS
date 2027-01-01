@@ -2,19 +2,26 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\User;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        User::create([
-            'name' => 'Administrator',
-            'username' => 'admin',
-            'email' => 'admin@sipkbs',
-            'password' => Hash::make('admin123'),
-        ]);
+        $username = (string) env('ADMIN_USERNAME', 'admin');
+        $name = (string) env('ADMIN_NAME', 'Administrator');
+        $email = (string) env('ADMIN_EMAIL', 'aryayuda0909@gmail.com');
+        $password = (string) env('ADMIN_PASSWORD', 'admin12345');
+
+        User::query()->updateOrCreate(
+            ['username' => $username],
+            [
+                'name' => $name,
+                'email' => $email,
+                'password' => Hash::make($password),
+            ]
+        );
     }
 }

@@ -12,11 +12,30 @@ class JurnalUmum extends Model
 
     protected $primaryKey = 'id_jurnal';
 
-    protected $fillable = ['nomor_jurnal', 'tanggal_jurnal', 'keterangan', 'id_pembayaran', 'id_biaya_otomatis', 'id_pengeluaran', 'id_transaksi_pendanaan', 'id_transfer_kas_bank'];
+    protected $fillable = [
+        'nomor_jurnal',
+        'tanggal_jurnal',
+        'keterangan',
+        'sumber_transaksi',
+        'sumber_transaksi_id',
+        'jenis_jurnal',
+        'created_by',
+        'id_pembayaran',
+        'id_biaya_otomatis',
+        'id_pengeluaran',
+        'id_transaksi_pendanaan',
+        'id_transfer_kas_bank',
+        'id_transfer_dana',
+    ];
 
     public function details(): HasMany
     {
         return $this->hasMany(JurnalDetail::class, 'id_jurnal', 'id_jurnal');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by', 'id');
     }
 
     public function pembayaran(): BelongsTo
@@ -39,8 +58,8 @@ class JurnalUmum extends Model
         return $this->belongsTo(TransaksiPendanaan::class, 'id_transaksi_pendanaan', 'id_transaksi_pendanaan');
     }
 
-    public function transferKasBank(): BelongsTo
+    public function transferDana(): BelongsTo
     {
-        return $this->belongsTo(TransferKasBank::class, 'id_transfer_kas_bank', 'id_transfer_kas_bank');
+        return $this->belongsTo(TransferDana::class, 'id_transfer_dana', 'id');
     }
 }

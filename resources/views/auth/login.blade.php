@@ -34,6 +34,9 @@
                     <p>Masuk untuk mengelola keuangan Bali Sunaran.</p>
                 </header>
 
+                @if (session('status'))
+                    <div class="login-alert login-alert--success" role="status">{{ session('status') }}</div>
+                @endif
                 @if ($errors->has('login'))
                     <div class="login-alert" role="alert" aria-live="assertive">{{ $errors->first('login') }}</div>
                 @endif
@@ -65,9 +68,12 @@
                         <div class="invalid-feedback {{ $errors->has('password') ? 'd-block' : '' }}" id="password-feedback">{{ $errors->first('password') ?: 'Kata sandi wajib diisi.' }}</div>
                     </div>
 
-                    <div class="remember-check">
-                        <input class="form-check-input" id="remember" name="remember" type="checkbox" value="1" @checked(old('remember'))>
-                        <label class="form-check-label" for="remember">Ingat saya</label>
+                    <div class="login-meta-row">
+                        <div class="remember-check">
+                            <input class="form-check-input" id="remember" name="remember" type="checkbox" value="1" @checked(old('remember'))>
+                            <label class="form-check-label" for="remember">Ingat saya</label>
+                        </div>
+                        <a class="login-link" href="{{ route('password.request') }}">Lupa kata sandi?</a>
                     </div>
                     <button class="login-button" type="submit">Masuk ke Sistem <x-admin.icon name="arrow-right" size="sm" /></button>
                 </form>

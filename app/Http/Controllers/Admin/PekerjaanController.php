@@ -10,8 +10,8 @@ use App\Models\Pekerjaan;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -80,22 +80,15 @@ class PekerjaanController extends Controller
                 $pelanggan = Pelanggan::query()->findOrFail($data['pelanggan_id']);
             }
 
-            $temporaryCode = 'PKJ-'.Str::upper(Str::random(12));
-            $pekerjaan = $pelanggan->pekerjaan()->create([
-                'kode_pekerjaan' => $temporaryCode,
+            return $pelanggan->pekerjaan()->create([
+                'kode_pekerjaan' => Pekerjaan::generateKodePekerjaan($data['tanggal_pekerjaan']),
                 'tanggal_pekerjaan' => $data['tanggal_pekerjaan'],
-                'alamat_lokasi_pekerjaan' => trim($data['alamat_lokasi_pekerjaan']),
+                'alamat_pekerjaan' => trim($data['alamat_pekerjaan']),
                 'nilai_jasa' => $data['nilai_jasa'],
                 'keterangan' => $data['keterangan'] ?? null,
                 'status' => 'Dipesan',
             ]);
-
-            $pekerjaan->update([
-                'kode_pekerjaan' => sprintf('PKJ-%s-%08d', now()->format('Y'), $pekerjaan->getKey()),
-            ]);
-
-            return $pekerjaan;
-        });
+        }, attempts: 3);
 
         return redirect()->route('admin.pekerjaan.index')
             ->with('success', 'Pekerjaan berhasil disimpan.');
@@ -108,8 +101,14 @@ class PekerjaanController extends Controller
         return view('admin.transaksi.pekerjaan.show', compact('pekerjaan'));
     }
 
-    public function edit(Pekerjaan $pekerjaan): View
+    public function edit(Pekerjaan $pekerjaan): View|RedirectResponse
     {
+        if ($pekerjaan->pembayaran()->exists() || strtolower((string) $pekerjaan->status) === 'selesai') {
+            return redirect()
+                ->route('admin.pekerjaan.show', $pekerjaan)
+                ->with('error', 'Pekerjaan yang sudah selesai atau memiliki pembayaran tidak dapat diubah.');
+        }
+
         $pekerjaan->load(['pelanggan', 'pembayaran']);
 
         return view('admin.transaksi.pekerjaan.edit', compact('pekerjaan'));
@@ -119,11 +118,31 @@ class PekerjaanController extends Controller
     {
         $data = $request->validated();
 
-        if ($pekerjaan->pembayaran()->exists()) {
+        $updated = DB::transaction(function () use ($data, $pekerjaan): bool {
+            $lockedWork = Pekerjaan::query()
+                ->whereKey($pekerjaan->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedWork->pembayaran()->exists() || strtolower((string) $lockedWork->status) === 'selesai') {
+                return false;
+            }
+
+            $newDate = Carbon::parse($data['tanggal_pekerjaan'])->toDateString();
+
+            if (! Pekerjaan::matchesKodePekerjaanForDate($lockedWork->kode_pekerjaan, $newDate)) {
+                $data['kode_pekerjaan'] = Pekerjaan::generateKodePekerjaan($newDate, $lockedWork->getKey());
+            }
+
+            $data['alamat_pekerjaan'] = trim($data['alamat_pekerjaan']);
+            $lockedWork->update($data);
+
+            return true;
+        }, attempts: 3);
+
+        if (! $updated) {
             return back()->withInput()->with('error', 'Pekerjaan yang sudah memiliki pembayaran tidak dapat diubah dari halaman ini.');
         }
-
-        $pekerjaan->update($data);
 
         return redirect()->route('admin.pekerjaan.index')
             ->with('success', 'Pekerjaan berhasil diperbarui.');
@@ -135,8 +154,8 @@ class PekerjaanController extends Controller
             DB::transaction(function () use ($pekerjaan): void {
                 $lockedWork = Pekerjaan::query()->whereKey($pekerjaan->getKey())->lockForUpdate()->firstOrFail();
 
-                if ($lockedWork->pembayaran()->exists()) {
-                    throw new \DomainException('Pekerjaan yang sudah memiliki pembayaran tidak dapat dihapus.');
+                if ($lockedWork->pembayaran()->exists() || strtolower((string) $lockedWork->status) === 'selesai') {
+                    throw new \DomainException('Pekerjaan yang sudah selesai atau memiliki pembayaran tidak dapat dihapus.');
                 }
 
                 $lockedWork->delete();

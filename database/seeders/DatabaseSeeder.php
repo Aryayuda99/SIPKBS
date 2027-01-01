@@ -11,12 +11,13 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             CoaSeeder::class,
+            AdminSeeder::class,
         ]);
 
         foreach ([
-            ['jenis_biaya' => 'Upah Pekerja', 'jenis_perhitungan' => 'Persentase', 'nilai' => 30],
-            ['jenis_biaya' => 'Pembuangan Limbah', 'jenis_perhitungan' => 'Tetap', 'nilai' => 150000],
-            ['jenis_biaya' => 'Uang Makan', 'jenis_perhitungan' => 'Tetap', 'nilai' => 50000],
+            ['jenis_biaya' => 'Upah Pekerja', 'jenis_perhitungan' => 'Persentase', 'nilai' => 30, 'is_active' => true],
+            ['jenis_biaya' => 'Uang Makan', 'jenis_perhitungan' => 'Tetap', 'nilai' => 50000, 'is_active' => true],
+            ['jenis_biaya' => 'Pembuangan Limbah', 'jenis_perhitungan' => 'Tetap', 'nilai' => 150000, 'is_active' => true],
         ] as $setting) {
             DB::table('pengaturan_biaya_otomatis')->updateOrInsert(
                 ['jenis_biaya' => $setting['jenis_biaya']],

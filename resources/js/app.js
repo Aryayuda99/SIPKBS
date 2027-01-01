@@ -211,8 +211,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const customerAddress = document.getElementById('customer-address');
     const customerSelect = document.getElementById('customer-select');
     const workAddress = document.getElementById('work-address');
-    const workAddressField = document.getElementById('work-address-field');
-    const differentWorkAddress = document.getElementById('different-work-address');
+    const syncWorkAddress = () => {
+        if (!customerAddress || !workAddress) return;
+        workAddress.value = customerAddress.value;
+    };
+
     const syncCustomer = () => {
         if (!customerId || !customerName || !customerPhone || !customerAddress) return;
 
@@ -223,10 +226,10 @@ document.addEventListener('DOMContentLoaded', () => {
         customerId.value = selectedId;
         customerName.readOnly = !isNewCustomer;
         customerPhone.readOnly = !isNewCustomer;
-        customerAddress.readOnly = !isNewCustomer;
+        customerAddress.readOnly = false;
         customerName.required = isNewCustomer;
         customerPhone.required = isNewCustomer;
-        customerAddress.required = isNewCustomer;
+        customerAddress.required = true;
 
         if (customer) {
             customerName.value = customer.dataset.name ?? '';
@@ -242,19 +245,9 @@ document.addEventListener('DOMContentLoaded', () => {
         syncWorkAddress();
     };
 
-    function syncWorkAddress() {
-        if (!customerAddress || !workAddress || !workAddressField || !differentWorkAddress) return;
-
-        if (customerId?.value !== 'baru' && !customerAddress.value.trim()) {
-            differentWorkAddress.checked = true;
-        }
-        workAddressField.hidden = !differentWorkAddress.checked;
-        workAddress.value = differentWorkAddress.checked ? workAddress.value : customerAddress.value;
-    }
-
     customerSelect?.addEventListener('change', syncCustomer);
     customerAddress?.addEventListener('input', syncWorkAddress);
-    differentWorkAddress?.addEventListener('change', syncWorkAddress);
+    customerAddress?.form?.addEventListener('submit', syncWorkAddress);
     syncCustomer();
 
     const amountDisplay = document.getElementById('nilai-jasa-display');
@@ -341,22 +334,26 @@ document.addEventListener('DOMContentLoaded', () => {
             if (totalElement) totalElement.textContent = currency(total);
             if (netElement) netElement.textContent = currency(receiptAmount - total);
 
-            const receiptAccount = accountNames[paymentForm.querySelector('#payment-source')?.value] ?? 'Pilih sumber penerimaan';
+            const receiptSource = paymentForm.querySelector('#payment-source')?.value || '';
+            const receiptAccount = accountNames[receiptSource] ?? 'Pilih sumber penerimaan';
             const receiptDebit = paymentForm.querySelector('[data-receipt-debit]');
             const receiptCredit = paymentForm.querySelector('[data-receipt-credit]');
-            if (receiptDebit) receiptDebit.textContent = `Debit ${paymentForm.querySelector('#payment-source')?.value || '—'} · ${receiptAccount}`;
-            if (receiptCredit) receiptCredit.textContent = `Kredit 401 · Pendapatan Jasa — ${currency(receiptAmount)}`;
+            if (receiptDebit) receiptDebit.textContent = `Debit ${receiptSource || '—'} · ${receiptAccount}`;
+            if (receiptCredit) receiptCredit.textContent = `Kredit 401 · Pendapatan Jasa Kuras Limbah — ${currency(receiptAmount)}`;
 
-            const sources = [...paymentForm.querySelectorAll('[data-cost-source]')]
-                .map((select) => accountNames[select.value] ?? 'Pilih sumber dana');
+            const costSourceSelect = paymentForm.querySelector('[data-cost-source]');
+            const costSourceCode = costSourceSelect?.value || '';
+            const costSourceName = accountNames[costSourceCode] ?? 'Pilih sumber dana';
+            const costDebit = paymentForm.querySelector('[data-cost-debit]');
             const credits = paymentForm.querySelector('[data-cost-credits]');
-            if (credits) credits.textContent = `Kredit ${sources.join(', ')}`;
+            if (costDebit) costDebit.textContent = `Debit 501 · Beban Langsung — ${currency(total)}`;
+            if (credits) credits.textContent = `Kredit ${costSourceCode || '—'} · ${costSourceName} — ${currency(total)}`;
         };
 
         const validatePayment = () => {
             const serviceValue = Number(workSelect?.selectedOptions[0]?.dataset.value) || 0;
             const amountIsValid = serviceValue > 0 && numericAmount(amountField) > 0;
-            const fileIsValid = Boolean(proofInput?.files?.[0]) && fileError?.hidden;
+            const fileIsValid = !proofInput?.files?.[0] || Boolean(fileError?.hidden);
             const allFieldsAreValid = paymentForm.checkValidity() && amountIsValid && fileIsValid;
 
             amountError?.toggleAttribute('hidden', !amountField?.value || amountIsValid);
@@ -463,7 +460,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (workSelect?.selectedOptions[0]?.dataset.value) {
             workSelect.dispatchEvent(new Event('change'));
-            syncWageToPayment();
         } else {
             updatePaymentSummary();
         }
@@ -548,9 +544,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const creditName = type?.dataset.name ?? 'Pilih jenis transaksi';
             const debit = fundingForm.querySelector('[data-funding-debit]');
             const credit = fundingForm.querySelector('[data-funding-credit]');
-            const isPrincipalRepayment = type?.value === 'Pembayaran Pokok Pinjaman';
-            if (debit) debit.textContent = isPrincipalRepayment ? `${creditCode} · ${creditName}` : `${sourceCode} · ${sourceName}`;
-            if (credit) credit.textContent = isPrincipalRepayment ? `${sourceCode} · ${sourceName}` : `${creditCode} · ${creditName}`;
+            const isOutflow = type?.dataset.direction === 'out'
+                || type?.value === 'Pembayaran Pokok Pinjaman'
+                || type?.value === 'Pembayaran Bunga Pinjaman';
+            if (debit) debit.textContent = isOutflow ? `${creditCode} · ${creditName}` : `${sourceCode} · ${sourceName}`;
+            if (credit) credit.textContent = isOutflow ? `${sourceCode} · ${sourceName}` : `${creditCode} · ${creditName}`;
         };
 
         const formatFundingAmount = () => {
@@ -628,19 +626,33 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const updateTransferPreview = () => {
-            const source = sourceField?.value ?? '101';
-            const destination = destinationField?.value ?? '102';
-            if (source === destination && destinationField) {
-                destinationField.value = source === '101' ? '102' : '101';
+            const sourceOption = sourceField?.selectedOptions[0];
+            if (sourceField && destinationField && sourceField.value === destinationField.value) {
+                const alternative = [...destinationField.options].find((opt) => opt.value !== sourceField.value);
+                if (alternative) destinationField.value = alternative.value;
             }
-            if (sourceLabel) sourceLabel.textContent = `${source} · ${accountNames[source]}`;
-            if (destinationLabel) destinationLabel.textContent = `${destinationField?.value} · ${accountNames[destinationField?.value]}`;
+            const destinationOption = destinationField?.selectedOptions[0];
+
+            const sourceCode = sourceOption?.dataset.code ?? '101';
+            const sourceName = sourceOption?.dataset.name ?? accountNames[sourceCode] ?? 'Kas Tunai';
+            const destCode = destinationOption?.dataset.code ?? '102';
+            const destName = destinationOption?.dataset.name ?? accountNames[destCode] ?? 'Bank Operasional';
+
+            if (sourceLabel) sourceLabel.textContent = `${sourceCode} · ${sourceName}`;
+            if (destinationLabel) destinationLabel.textContent = `${destCode} · ${destName}`;
 
             const amount = numericAmount();
-            const validAmount = amount > 0 && amount * 100 <= (balanceCents[source] ?? 0);
+            const availableCents = balanceCents[sourceField?.value ?? ''] ?? 0;
+            const validAmount = amount > 0 && amount * 100 <= availableCents;
             amountError?.toggleAttribute('hidden', !amountField?.value || validAmount);
-            if (submitButton) submitButton.disabled = !validAmount || source === destinationField?.value;
+            if (submitButton) submitButton.disabled = !validAmount || sourceField?.value === destinationField?.value;
         };
+
+        transferForm.querySelector('[data-transfer-proof]')?.addEventListener('change', (event) => {
+            const fileLabel = transferForm.querySelector('[data-transfer-file-label]');
+            const file = event.target.files?.[0];
+            if (fileLabel) fileLabel.textContent = file?.name ?? 'PNG, JPG, atau PDF (opsional, maks. 5 MB)';
+        });
 
         amountField?.addEventListener('input', () => { formatAmount(); updateTransferPreview(); });
         amountField?.addEventListener('blur', formatAmount);

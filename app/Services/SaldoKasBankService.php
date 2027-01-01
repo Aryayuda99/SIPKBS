@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Coa;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -43,10 +44,12 @@ class SaldoKasBankService
 
     public static function toCents(float|int|string $amount): int
     {
-        $formatted = number_format((float) $amount, 2, '.', '');
+        $numeric = (float) $amount;
+        $sign = $numeric < 0 ? -1 : 1;
+        $formatted = number_format(abs($numeric), 2, '.', '');
         [$whole, $fraction] = array_pad(explode('.', $formatted, 2), 2, '00');
 
-        return ((int) $whole * 100) + (int) $fraction;
+        return $sign * (((int) $whole * 100) + (int) $fraction);
     }
 
     public static function formatCents(int $amount): string
@@ -89,7 +92,7 @@ class SaldoKasBankService
         return $accounts->mapWithKeys(fn ($account): array => [
             $account->kode_coa => [
                 'id_coa' => (int) $account->id_coa,
-                'nama_akun' => $account->nama_akun,
+                'nama_akun' => Coa::displayNameFor((string) $account->kode_coa, (string) $account->nama_akun),
                 'saldo_sen' => self::toCents($totals[$account->id_coa] ?? 0),
             ],
         ])->all();
